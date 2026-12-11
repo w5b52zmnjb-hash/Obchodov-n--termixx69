@@ -268,13 +268,21 @@
 
       <section id="sledovani" aria-labelledby="sledovani-nadpis">
         <h2 id="sledovani-nadpis">Sledování trhu · 24 hodin</h2>
-        <label>Podkladový trh (spot)
-          <select id="sledovany-trh"><option>BTC-USD</option><option>ETH-USD</option></select>
-        </label>
+        <div class="fields">
+          <label>Vyhledat pár
+            <input type="search" id="filtr-sledovani" placeholder="Například SOL, ETH nebo EUR" autocomplete="off">
+          </label>
+          <label>Podkladový trh (spot)
+            <select id="sledovany-trh"><option>BTC-USD</option><option>ETH-USD</option></select>
+          </label>
+        </div>
+        <p id="stav-paru" role="status">Načítám obchodní páry…</p>
+        <p>Zdroj <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-all-known-trading-pairs">Coinbase Exchange</a>. Další druhy CFD najdeš v <a href="#trhy-cfd">přehledu trhů CFD</a>.</p>
         <p>Modře hodinová zavírací cena, oranžově průměr posledních 6 zavíracích cen. Obnova každou minutu při otevřené stránce.</p>
         <p id="stav-trhu" role="status">Načítám data…</p>
         <canvas id="trzni-graf" width="650" height="210" role="img" aria-label="Porovnání hodinové ceny s šestihodinovým průměrem"></canvas>
         <p id="trzni-signal"></p>
+        <p id="prenos-meny"></p>
         <button id="vlozit-ceny" type="button" disabled>Použít ceny v simulátoru</button>
         <button id="obnovit-trh" type="button">Obnovit data</button>
         <p>Průraz ceny nad průměr značí modelový scénář nákupu, průraz pod průměr scénář prodeje. Jde o výukové pravidlo. Spotové ceny se mohou lišit od kotací CFD brokera. <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles">Zdroj cen Coinbase Exchange</a></p>
@@ -472,13 +480,47 @@
     const prenosCen = document.querySelector('#vlozit-ceny');
     const grafTrhu = document.querySelector('#trzni-graf');
     const kresba = grafTrhu.getContext('2d');
-    const formatUSD = new Intl.NumberFormat('cs-CZ', {style:'currency', currency:'USD'});
+    const dvojice = new Map([['BTC-USD', 'USD'], ['ETH-USD', 'USD']]);
+    const filtrSledovani = document.querySelector('#filtr-sledovani');
+    const stavParu = document.querySelector('#stav-paru');
+    const aplikacniMeny = new Set(Array.from(formular.elements.mena.options, option => option.value));
+    const formatCena = new Intl.NumberFormat('cs-CZ', {maximumSignificantDigits: 10});
+
+    function zobrazitPary() {
+      const vybrany = trh.value;
+      const hledat = filtrSledovani.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const shody = Array.from(dvojice.keys()).filter(symbol => symbol.replace('-', '').includes(hledat)).sort();
+      const nabidka = shody.includes(vybrany) ? shody : [vybrany, ...shody];
+      trh.replaceChildren(...nabidka.map(symbol => new Option(symbol, symbol, false, symbol === vybrany)));
+      stavParu.textContent = 'Nalezeno ' + shody.length + ' z ' + dvojice.size + ' dostupných párů.';
+    }
+
+    async function nacistPary() {
+      try {
+        const odezva = await fetch('https://api.exchange.coinbase.com/products', {signal: AbortSignal.timeout(12000)});
+        if (!odezva.ok) throw new Error('Seznam párů je nedostupný');
+        const produkty = await odezva.json();
+        const aktivni = produkty.filter(p => p.status === 'online' && !p.trading_disabled &&
+          /^[A-Z0-9]+-[A-Z0-9]+$/.test(p.id) && /^[A-Z0-9]+$/.test(p.quote_currency));
+        if (!aktivni.length) throw new Error('Zdroj nevrátil žádné páry');
+        const vybrany = trh.value;
+        const menaVybraneho = dvojice.get(vybrany);
+        dvojice.clear();
+        for (const produkt of aktivni) dvojice.set(produkt.id, produkt.quote_currency);
+        if (!dvojice.has(vybrany) && menaVybraneho) dvojice.set(vybrany, menaVybraneho);
+        zobrazitPary();
+      } catch {
+        stavParu.textContent = 'Úplný seznam se nepodařilo načíst. K dispozici jsou už načtené páry.';
+      }
+    }
+    filtrSledovani.addEventListener('input', zobrazitPary);
+    nacistPary();
     const formatCas = new Intl.DateTimeFormat('cs-CZ', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Prague'});
     const formatZmena = new Intl.NumberFormat('cs-CZ', {style:'percent', maximumFractionDigits:2, signDisplay:'exceptZero'});
     let aktualniPozadavek;
     let cenyScenare;
 
-    function vykreslitTrh(ceny, prumery) {
+    function vykreslitTrh(ceny, prumery, popisCeny) {
       kresba.clearRect(0, 0, grafTrhu.width, grafTrhu.height);
       const minimum = Math.min(...ceny, ...prumery);
       const maximum = Math.max(...ceny, ...prumery);
@@ -487,8 +529,8 @@
       const y = cena => 174 - (cena - minimum) * 150 / rozsah;
       kresba.font = '13px system-ui';
       kresba.fillStyle = '#afc2d8';
-      kresba.fillText(formatUSD.format(maximum), 560, 28, 88);
-      kresba.fillText(formatUSD.format(minimum), 560, 178, 88);
+      kresba.fillText(popisCeny(maximum), 560, 28, 88);
+      kresba.fillText(popisCeny(minimum), 560, 178, 88);
       kresba.fillText('Před 24 h', 20, 199);
       kresba.fillText('Poslední uzavřená hodina', 405, 199);
       for (const [rada, barva] of [[ceny, '#81d4ff'], [prumery, '#ffc481']]) {
@@ -508,10 +550,12 @@
       const pozadavek = new AbortController();
       aktualniPozadavek = pozadavek;
       const symbol = trh.value;
+      const mena = dvojice.get(symbol);
+      const popisCeny = cena => formatCena.format(cena) + " " + mena;
       const hodina = 3600;
       const konec = Math.floor(Date.now() / 3600000) * hodina;
       const zacatek = konec - 29 * hodina;
-      const url = new URL('https://api.exchange.coinbase.com/products/' + symbol + '/candles');
+      const url = new URL('https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/candles');
       url.search = new URLSearchParams({granularity:hodina, start:new Date(zacatek * 1000).toISOString(), end:new Date(konec * 1000).toISOString()});
       try {
         const odpoved = await fetch(url, {signal:AbortSignal.any([pozadavek.signal, AbortSignal.timeout(12000)])});
@@ -529,16 +573,19 @@
         const scenar = predtim <= 0 && nyni > 0 ? 'Modelový signál nákupu' :
           predtim >= 0 && nyni < 0 ? 'Modelový signál prodeje' : 'Bez nového modelového signálu';
         stavTrhu.textContent = symbol + ' · poslední uzavření ' + formatCas.format(konec * 1000) + ' (Praha)';
-        signalTrhu.textContent = scenar + ' · cena ' + formatUSD.format(posledni) +
-          ' · šestihodinový průměr ' + formatUSD.format(prumery.at(-1)) +
+        signalTrhu.textContent = scenar + ' · cena ' + popisCeny(posledni) +
+          ' · šestihodinový průměr ' + popisCeny(prumery.at(-1)) +
           ' · změna za 24 h ' + formatZmena.format(posledni / rada[4] - 1);
-        cenyScenare = [rada[4], posledni];
-        vykreslitTrh(ceny, prumery);
-        prenosCen.disabled = false;
+        cenyScenare = [rada[4], posledni, mena];
+        vykreslitTrh(ceny, prumery, popisCeny);
+        prenosCen.disabled = !aplikacniMeny.has(mena);
+        document.querySelector("#prenos-meny").textContent = prenosCen.disabled ?
+          "Přenos do simulátoru je dostupný pro ceny v USD, EUR a CZK." : "";
       } catch (chyba) {
         if (pozadavek.signal.aborted) return;
         stavTrhu.textContent = symbol + ' · aktuální hodinová data se nepodařilo načíst.';
         signalTrhu.textContent = '';
+      document.querySelector('#prenos-meny').textContent = '';
         prenosCen.disabled = true;
         kresba.clearRect(0, 0, grafTrhu.width, grafTrhu.height);
       }
@@ -548,12 +595,13 @@
       prenosCen.disabled = true;
       stavTrhu.textContent = 'Načítám data…';
       signalTrhu.textContent = '';
+      document.querySelector('#prenos-meny').textContent = '';
       kresba.clearRect(0, 0, grafTrhu.width, grafTrhu.height);
       obnovitTrh();
     });
     document.querySelector('#obnovit-trh').addEventListener('click', obnovitTrh);
     prenosCen.addEventListener('click', () => {
-      formular.elements.mena.value = 'USD';
+      formular.elements.mena.value = cenyScenare[2];
       formular.elements.vstup.value = cenyScenare[0];
       formular.elements.vystup.value = cenyScenare[1];
       formular.requestSubmit();
