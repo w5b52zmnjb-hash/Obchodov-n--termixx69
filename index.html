@@ -4,118 +4,171 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simulátor CFD</title>
+  <meta name="theme-color" content="#09111f">
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --base: #09111f;
+      --surface: #101d30;
+      --field: #0b1729;
+      --border: #2a405b;
+      --text: #eaf4ff;
+      --muted: #afc2d8;
+      --accent: #81d4ff;
+      --accent-hover: #b4e7ff;
+      --gain: #70e6b5;
+      --loss: #ff9da9;
+    }
 
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      color: #192638;
-      background: #f2f5f9;
-      font: 16px/1.5 system-ui, sans-serif;
+      background: radial-gradient(ellipse at 65% 0%, #172c47 0, transparent 39rem), var(--base);
+      color: var(--text);
+      font: 16px/1.55 system-ui, sans-serif;
     }
 
-    .layout {
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      min-height: 100vh;
-    }
-
+    .layout { display: grid; grid-template-columns: 238px minmax(0, 1fr); min-height: 100vh; }
     aside {
-      padding: 28px 16px;
-      color: white;
-      background: #13243a;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 28px 18px;
+      background: #0b1627;
+      border-right: 1px solid var(--border);
     }
-
-    aside strong {
-      display: block;
-      margin-bottom: 22px;
+    .brand { display: flex; gap: 10px; align-items: center; margin: 0 0 26px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 40px;
+      border: 1px solid #3b6284;
+      border-radius: 12px;
+      background: #152e49;
+      color: var(--accent);
+      font: 700 .76rem ui-monospace, monospace;
     }
-
-    nav a {
+    nav { display: grid; gap: 7px; }
+    nav a, .sidebar-panel summary {
       display: block;
       padding: 10px 12px;
-      border-radius: 8px;
-      color: #dce8f6;
+      border-radius: 9px;
+      color: var(--muted);
       text-decoration: none;
+      font-size: .89rem;
+      font-weight: 650;
     }
-
-    nav a:hover, nav a:focus-visible { background: #2b4563; }
+    nav a:hover, .sidebar-panel summary:hover { background: #1a2d45; color: var(--text); }
+    nav a.market-link { color: var(--accent); background: #142c45; }
+    nav a.market-link:hover { background: #203d5b; }
+    .sidebar-panel { border: 1px solid var(--border); border-radius: 10px; }
+    .sidebar-panel summary { display: list-item; cursor: pointer; }
+    .sidebar-panel summary::marker { color: var(--accent); }
+    .sidebar-panel p, .sidebar-panel a { margin: 0 8px 7px; padding: 4px; font-size: .83rem; }
+    .sidebar-panel a { color: var(--accent); }
 
     main {
       width: 100%;
-      max-width: 920px;
-      padding: 32px;
-    }
-
-    h1 { margin: 0; }
-    h2 { margin-top: 0; }
-
-    section {
-      margin-top: 20px;
-      padding: 20px;
-      border: 1px solid #dce4ef;
-      border-radius: 12px;
-      background: white;
-    }
-
-    .fields, dl {
+      max-width: 1250px;
+      margin-inline: auto;
+      padding: clamp(16px, 4vw, 50px);
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
     }
-
-    label { display: block; }
-
-    input, select, button {
-      font: inherit;
-      border-radius: 7px;
-      padding: 9px 11px;
+    .page-header, section { grid-column: 1 / -1; }
+    .page-header { padding: 12px 0 8px; }
+    .page-header p { margin: 8px 0 0; }
+    h1, h2, h3 { line-height: 1.16; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.75rem); letter-spacing: -.05em; }
+    h2 { margin: 0 0 18px; font-size: clamp(1.25rem, 3vw, 1.65rem); letter-spacing: -.02em; }
+    h3 { margin: 24px 0 8px; }
+    section {
+      min-width: 0;
+      padding: clamp(16px, 3vw, 26px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 12px 34px #03091548;
+      scroll-margin-top: 16px;
     }
-
+    section:target { border-color: #5588ad; }
+    #pozice { grid-column: 1; }
+    #vysledek { grid-column: 2; }
+    p, li { color: var(--muted); }
+    p:last-child { margin-bottom: 0; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .fields, dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    label { display: block; color: var(--muted); font-size: .9rem; font-weight: 600; }
+    input, select, button { font: inherit; border-radius: 9px; padding: 10px 12px; }
     input, select {
       display: block;
       width: 100%;
-      margin-top: 4px;
-      border: 1px solid #a9b8ca;
-      background: white;
-      color: inherit;
+      min-width: 0;
+      margin-top: 5px;
+      border: 1px solid #416082;
+      background: var(--field);
+      color: var(--text);
     }
-
     button {
-      margin-top: 16px;
-      border: 0;
-      background: #1454bd;
-      color: white;
+      margin-top: 14px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #082038;
+      font-weight: 750;
       cursor: pointer;
     }
-
-    dt { color: #425570; }
-    dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 700; }
-    .profit { color: #08764b; }
-    .loss, #chyba { color: #a82130; }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { cursor: default; opacity: .55; }
+    #obnovit-trh { border-color: #4e7393; background: transparent; color: var(--accent); }
+    #obnovit-trh:hover { background: #203d5b; }
+    dl { margin: 0; }
+    dl > div { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); }
+    dt { color: var(--muted); font-size: .85rem; }
+    dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: clamp(1.1rem, 2vw, 1.5rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+    .profit { color: var(--gain); }
+    .loss, #chyba { color: var(--loss); }
     #chyba:empty { display: none; }
-
-    @media (max-width: 620px) {
-      .layout { grid-template-columns: 1fr; }
-      aside, main { padding: 16px; }
-      aside strong { margin-bottom: 6px; }
-      nav { display: flex; flex-wrap: wrap; }
-      .fields, dl { grid-template-columns: 1fr; }
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 730px;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--field);
     }
-  
-    .sidebar-panel { margin: 10px 0; padding: 9px 10px; border: 1px solid #45617e; border-radius: 8px; }
-    .sidebar-panel summary { cursor: pointer; font-weight: 650; }
-    .sidebar-panel p { font-size: .9rem; margin: 8px 0; }
-    .sidebar-panel a { font-size: .9rem; padding: 5px 0; text-decoration: underline; }
-    #scenar-graf { width: 100%; max-width: 600px; display: block; margin-top: 12px; }
+    #sledovany-trh { max-width: 225px; }
+    #trzni-signal { color: var(--text); font-variant-numeric: tabular-nums; }
     .market-grid { display: grid; gap: 10px; }
     .market-grid p { margin: 0; }
+
+    @media (max-width: 1050px) {
+      main { grid-template-columns: minmax(0, 1fr); }
+      #pozice, #vysledek { grid-column: 1 / -1; }
+    }
+    @media (max-width: 700px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      aside { position: static; height: auto; padding: 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { margin-bottom: 12px; }
+      nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      nav .market-link { grid-column: 1 / -1; }
+    }
+    @media (max-width: 425px) {
+      .fields { grid-template-columns: minmax(0, 1fr); }
+      dl > div { padding: 9px; }
+    }
   </style>
 </head>
 <body>
   <div class="layout">
     <aside>
-      <strong>Simulátor CFD</strong>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">CFD</span><strong>Simulátor CFD</strong></div>
       <nav aria-label="Hlavní navigace">
         <details class="sidebar-panel">
           <summary>Přehled trhů</summary>
@@ -127,7 +180,7 @@
           <p>Jak číst graf a zadat scénář do simulátoru.</p>
           <a href="#grafy">Otevřít průvodce grafy</a>
         </details>
-        <a href="#sledovani">Sledování trhu · 24 h</a>
+        <a class="market-link" href="#sledovani">Sledování trhu · 24 h</a>
         <a href="#pozice">Pozice</a>
         <a href="#vysledek">Výsledek</a>
         <a href="#napoveda">Nápověda</a>
@@ -135,8 +188,10 @@
     </aside>
 
     <main>
-      <h1>Simulace CFD obchodu</h1>
-      <p>Zadej parametry obchodu a porovnej marži s výsledkem pozice.</p>
+      <header class="page-header">
+        <h1>Simulace CFD obchodu</h1>
+        <p>Zadej parametry obchodu a porovnej marži s výsledkem pozice.</p>
+      </header>
 
       <section id="pozice" aria-labelledby="nadpis-pozice">
         <h2 id="nadpis-pozice">Parametry pozice</h2>
@@ -207,7 +262,7 @@
         </label>
         <p>Modře hodinová zavírací cena, oranžově průměr posledních 6 zavíracích cen. Obnova každou minutu při otevřené stránce.</p>
         <p id="stav-trhu" role="status">Načítám data…</p>
-        <canvas id="trzni-graf" width="650" height="210" style="width:100%;max-width:650px" role="img" aria-label="Porovnání hodinové ceny s šestihodinovým průměrem"></canvas>
+        <canvas id="trzni-graf" width="650" height="210" role="img" aria-label="Porovnání hodinové ceny s šestihodinovým průměrem"></canvas>
         <p id="trzni-signal"></p>
         <button id="vlozit-ceny" type="button" disabled>Použít ceny v simulátoru</button>
         <button id="obnovit-trh" type="button">Obnovit data</button>
@@ -288,18 +343,18 @@
       ctx.moveTo(vlevo, y(0));
       ctx.lineTo(vpravo, y(0));
       ctx.stroke();
-      ctx.strokeStyle = "#1454bd";
+      ctx.strokeStyle = "#81d4ff";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(x(dolniCena), y(priCene(dolniCena)));
       ctx.lineTo(x(horniCena), y(priCene(horniCena)));
       ctx.stroke();
       ctx.lineWidth = 1;
-      ctx.fillStyle = "#1454bd";
+      ctx.fillStyle = "#81d4ff";
       ctx.beginPath();
       ctx.arc(x(vystup), y(vysledek), 5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#192638";
+      ctx.fillStyle = "#afc2d8";
       ctx.font = "14px system-ui";
       ctx.textAlign = "right";
       ctx.fillText(format.format(rozsah), vlevo - 8, nahore + 5, vlevo - 12);
@@ -387,12 +442,12 @@
       const x = index => 20 + index * 536 / (ceny.length - 1);
       const y = cena => 174 - (cena - minimum) * 150 / rozsah;
       kresba.font = '13px system-ui';
-      kresba.fillStyle = '#192638';
+      kresba.fillStyle = '#afc2d8';
       kresba.fillText(formatUSD.format(maximum), 560, 28, 88);
       kresba.fillText(formatUSD.format(minimum), 560, 178, 88);
       kresba.fillText('Před 24 h', 20, 199);
       kresba.fillText('Poslední uzavřená hodina', 405, 199);
-      for (const [rada, barva] of [[ceny, '#1454bd'], [prumery, '#a65700']]) {
+      for (const [rada, barva] of [[ceny, '#81d4ff'], [prumery, '#ffc481']]) {
         kresba.beginPath();
         rada.forEach((cena, index) => {
           if (index === 0) kresba.moveTo(x(index), y(cena));
