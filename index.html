@@ -127,6 +127,7 @@
           <p>Jak číst graf a zadat scénář do simulátoru.</p>
           <a href="#grafy">Otevřít průvodce grafy</a>
         </details>
+        <a href="#sledovani">Sledování trhu · 24 h</a>
         <a href="#pozice">Pozice</a>
         <a href="#vysledek">Výsledek</a>
         <a href="#napoveda">Nápověda</a>
@@ -199,9 +200,23 @@
       </section>
 
 
+      <section id="sledovani" aria-labelledby="sledovani-nadpis">
+        <h2 id="sledovani-nadpis">Sledování trhu · 24 hodin</h2>
+        <label>Podkladový trh (spot)
+          <select id="sledovany-trh"><option>BTC-USD</option><option>ETH-USD</option></select>
+        </label>
+        <p>Modře hodinová zavírací cena, oranžově průměr posledních 6 zavíracích cen. Obnova každou minutu při otevřené stránce.</p>
+        <p id="stav-trhu" role="status">Načítám data…</p>
+        <canvas id="trzni-graf" width="650" height="210" style="width:100%;max-width:650px" role="img" aria-label="Porovnání hodinové ceny s šestihodinovým průměrem"></canvas>
+        <p id="trzni-signal"></p>
+        <button id="vlozit-ceny" type="button" disabled>Použít ceny v simulátoru</button>
+        <button id="obnovit-trh" type="button">Obnovit data</button>
+        <p>Průraz ceny nad průměr značí modelový scénář nákupu, průraz pod průměr scénář prodeje. Jde o výukové pravidlo. Spotové ceny se mohou lišit od kotací CFD brokera. <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles">Zdroj cen Coinbase Exchange</a></p>
+      </section>
+
       <section id="trhy" aria-labelledby="nadpis-trhy">
         <h2 id="nadpis-trhy">Přehled trhů</h2>
-        <p>Odkazy vedou na průběžně aktualizované zdroje. Simulátor nepřebírá živé ceny ani zprávy.</p>
+        <p>Odkazy vedou na průběžně aktualizované zdroje. Hodinové spotové ceny jsou dostupné v panelu Sledování trhu.</p>
         <div class="market-grid">
           <p><strong>Měny.</strong> U EUR/USD sleduj zveřejnění rozhodnutí ECB a Fedu a porovnej spread před událostí a po ní. <a href="https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html">Kalendář ECB</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Kalendář Fedu</a></p>
           <p><strong>Indexy.</strong> Pro scénáře vývoje amerických indexů sleduj inflaci a údaje o zaměstnanosti. <a href="https://www.bls.gov/schedule/">Kalendář BLS</a></p>
@@ -349,6 +364,105 @@
     });
 
     vypocitat();
+  </script>
+
+  <script>
+    const trh = document.querySelector('#sledovany-trh');
+    const stavTrhu = document.querySelector('#stav-trhu');
+    const signalTrhu = document.querySelector('#trzni-signal');
+    const prenosCen = document.querySelector('#vlozit-ceny');
+    const grafTrhu = document.querySelector('#trzni-graf');
+    const kresba = grafTrhu.getContext('2d');
+    const formatUSD = new Intl.NumberFormat('cs-CZ', {style:'currency', currency:'USD'});
+    const formatCas = new Intl.DateTimeFormat('cs-CZ', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Prague'});
+    const formatZmena = new Intl.NumberFormat('cs-CZ', {style:'percent', maximumFractionDigits:2, signDisplay:'exceptZero'});
+    let aktualniPozadavek;
+    let cenyScenare;
+
+    function vykreslitTrh(ceny, prumery) {
+      kresba.clearRect(0, 0, grafTrhu.width, grafTrhu.height);
+      const minimum = Math.min(...ceny, ...prumery);
+      const maximum = Math.max(...ceny, ...prumery);
+      const rozsah = maximum - minimum || 1;
+      const x = index => 20 + index * 536 / (ceny.length - 1);
+      const y = cena => 174 - (cena - minimum) * 150 / rozsah;
+      kresba.font = '13px system-ui';
+      kresba.fillStyle = '#192638';
+      kresba.fillText(formatUSD.format(maximum), 560, 28, 88);
+      kresba.fillText(formatUSD.format(minimum), 560, 178, 88);
+      kresba.fillText('Před 24 h', 20, 199);
+      kresba.fillText('Poslední uzavřená hodina', 405, 199);
+      for (const [rada, barva] of [[ceny, '#1454bd'], [prumery, '#a65700']]) {
+        kresba.beginPath();
+        rada.forEach((cena, index) => {
+          if (index === 0) kresba.moveTo(x(index), y(cena));
+          else kresba.lineTo(x(index), y(cena));
+        });
+        kresba.strokeStyle = barva;
+        kresba.lineWidth = 2;
+        kresba.stroke();
+      }
+    }
+
+    async function obnovitTrh() {
+      aktualniPozadavek?.abort();
+      const pozadavek = new AbortController();
+      aktualniPozadavek = pozadavek;
+      const symbol = trh.value;
+      const hodina = 3600;
+      const konec = Math.floor(Date.now() / 3600000) * hodina;
+      const zacatek = konec - 29 * hodina;
+      const url = new URL('https://api.exchange.coinbase.com/products/' + symbol + '/candles');
+      url.search = new URLSearchParams({granularity:hodina, start:new Date(zacatek * 1000).toISOString(), end:new Date(konec * 1000).toISOString()});
+      try {
+        const odpoved = await fetch(url, {signal:AbortSignal.any([pozadavek.signal, AbortSignal.timeout(12000)])});
+        if (!odpoved.ok) throw new Error('Zdroj vrátil chybu');
+        const zaznamy = await odpoved.json();
+        if (pozadavek.signal.aborted) return;
+        const podleHodiny = new Map(zaznamy.map(radek => [radek[0], radek[4]]));
+        const rada = Array.from({length:29}, (_, index) => podleHodiny.get(zacatek + index * hodina));
+        if (!rada.every(cena => Number.isFinite(cena) && cena > 0)) throw new Error('Neúplná data');
+        const ceny = rada.slice(5);
+        const prumery = ceny.map((_, index) => rada.slice(index, index + 6).reduce((a, b) => a + b, 0) / 6);
+        const posledni = ceny.at(-1);
+        const predtim = ceny.at(-2) - prumery.at(-2);
+        const nyni = posledni - prumery.at(-1);
+        const scenar = predtim <= 0 && nyni > 0 ? 'Modelový signál nákupu' :
+          predtim >= 0 && nyni < 0 ? 'Modelový signál prodeje' : 'Bez nového modelového signálu';
+        stavTrhu.textContent = symbol + ' · poslední uzavření ' + formatCas.format(konec * 1000) + ' (Praha)';
+        signalTrhu.textContent = scenar + ' · cena ' + formatUSD.format(posledni) +
+          ' · šestihodinový průměr ' + formatUSD.format(prumery.at(-1)) +
+          ' · změna za 24 h ' + formatZmena.format(posledni / rada[4] - 1);
+        cenyScenare = [rada[4], posledni];
+        vykreslitTrh(ceny, prumery);
+        prenosCen.disabled = false;
+      } catch (chyba) {
+        if (pozadavek.signal.aborted) return;
+        stavTrhu.textContent = symbol + ' · aktuální hodinová data se nepodařilo načíst.';
+        signalTrhu.textContent = '';
+        prenosCen.disabled = true;
+        kresba.clearRect(0, 0, grafTrhu.width, grafTrhu.height);
+      }
+    }
+
+    trh.addEventListener('change', () => {
+      prenosCen.disabled = true;
+      stavTrhu.textContent = 'Načítám data…';
+      signalTrhu.textContent = '';
+      kresba.clearRect(0, 0, grafTrhu.width, grafTrhu.height);
+      obnovitTrh();
+    });
+    document.querySelector('#obnovit-trh').addEventListener('click', obnovitTrh);
+    prenosCen.addEventListener('click', () => {
+      formular.elements.mena.value = 'USD';
+      formular.elements.vstup.value = cenyScenare[0];
+      formular.elements.vystup.value = cenyScenare[1];
+      formular.requestSubmit();
+      location.hash = 'pozice';
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) obnovitTrh(); });
+    setInterval(() => { if (!document.hidden) obnovitTrh(); }, 60000);
+    obnovitTrh();
   </script>
 </body>
 </html>
