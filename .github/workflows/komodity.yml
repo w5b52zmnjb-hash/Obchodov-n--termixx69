@@ -1,0 +1,88 @@
+name: Obnova katalogu komodit
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/komodity.yml']
+permissions:
+  contents: write
+concurrency:
+  group: commodity-catalog
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zkontrolovat veřejný katalog Capital.com EU
+        run: |
+          python3 - <<'PY'
+          import html
+          import json
+          import re
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          origin = 'https://capital.com'
+          route = '/en-eu/markets/commodities'
+          anchor = re.compile(r'<a\b(?=[^>]*\bdata-type="markets_list_deep")(?=[^>]*\bhref="(' + route + r'/[a-z0-9-]+)")[^>]*>(.*?)</a>', re.S)
+          spans = re.compile(r'<span\b[^>]*>([^<>]+)</span>')
+          page_links = re.compile(r'href="' + route + r'\?page=([0-9]+)"')
+
+          def fetch(page):
+              url = origin + route + (f'?page={page}' if page > 1 else '')
+              request = Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'text/html'})
+              with urlopen(request, timeout=18) as response:
+                  if not response.url.startswith(origin + route):
+                      raise RuntimeError('Neočekávané přesměrování katalogu')
+                  return response.read().decode('utf-8')
+
+          first = fetch(1)
+          last = max([1, *(int(value) for value in page_links.findall(first))])
+          if last > 40:
+              raise RuntimeError('Neočekávaný počet stran')
+          current = {}
+          seen_pages = set()
+          for page in range(1, last + 1):
+              source = first if page == 1 else fetch(page)
+              rows = anchor.findall(source)
+              ids = frozenset(path for path, _ in rows)
+              if not ids or ids in seen_pages:
+                  raise RuntimeError(f'Prázdná či opakovaná stránka {page}')
+              seen_pages.add(ids)
+              for path, markup in rows:
+                  labels = [html.unescape(value).strip() for value in spans.findall(markup)]
+                  if len(labels) < 2 or not all(labels[:2]):
+                      raise RuntimeError(f'Nečitelný instrument {path}')
+                  current[path] = dict(id=path, symbol=labels[0], name=labels[1], url=origin + path)
+
+          path = Path('komodity.json')
+          old = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+          previous = {item['id']: item for item in old.get('instruments', [])}
+          if len(current) < 15 or len(current) < len(previous) * .7:
+              raise RuntimeError(f'Podezřele krátký katalog: {len(current)} položek, ponechávám poslední dobrá data')
+          now = datetime.now(timezone.utc)
+          today = now.date().isoformat()
+          for item_id, item in previous.items():
+              if item_id in current:
+                  continue
+              missing_since = item.get('missingSince')
+              if not missing_since or missing_since == today:
+                  current[item_id] = dict(item, missingSince=missing_since or today)
+          instruments = sorted(current.values(), key=lambda item: (item['name'].casefold(), item['id']))
+          print(f'Načteno {len(current)} instrumentů na {last} stranách.')
+          payload = dict(source=origin + route, checkedAt=now.isoformat(timespec='seconds'), instruments=instruments)
+          path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
+      - name: Zveřejnit aktualizovaný seznam
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- komodity.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Obnovit katalog komoditních CFD"
+          git pull --rebase origin main
+          git push origin HEAD:main
