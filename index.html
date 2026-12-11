@@ -163,6 +163,10 @@
       .fields { grid-template-columns: minmax(0, 1fr); }
       dl > div { padding: 9px; }
     }
+      #seznam-komodit { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 9px; }
+    #seznam-komodit li { min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--field); overflow-wrap: anywhere; }
+    #seznam-komodit a, #seznam-komodit small { display: block; }
+    #hledat-komodity { max-width: 440px; }
   </style>
 </head>
 <body>
@@ -181,6 +185,7 @@
           <a href="#grafy">Otevřít průvodce grafy</a>
         </details>
         <a class="market-link" href="#sledovani">Sledování trhu · 24 h</a>
+        <a href="#komodity">Komoditní CFD</a>
         <a href="#pozice">Pozice</a>
         <a href="#vysledek">Výsledek</a>
         <a href="#napoveda">Nápověda</a>
@@ -267,6 +272,16 @@
         <button id="vlozit-ceny" type="button" disabled>Použít ceny v simulátoru</button>
         <button id="obnovit-trh" type="button">Obnovit data</button>
         <p>Průraz ceny nad průměr značí modelový scénář nákupu, průraz pod průměr scénář prodeje. Jde o výukové pravidlo. Spotové ceny se mohou lišit od kotací CFD brokera. <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles">Zdroj cen Coinbase Exchange</a></p>
+      </section>
+
+      <section id="komodity" aria-labelledby="nadpis-komodity">
+        <h2 id="nadpis-komodity">Komoditní CFD</h2>
+        <p>Katalog vychází z veřejné nabídky Capital.com EU. Dostupnost konkrétního instrumentu závisí na brokerovi a účtu. <a href="https://capital.com/en-eu/markets/commodities">Otevřít zdrojový katalog</a></p>
+        <label>Najít komoditu nebo symbol
+          <input id="hledat-komodity" type="search" placeholder="Například Gold nebo Brent" autocomplete="off">
+        </label>
+        <p id="stav-komodit" role="status">Načítám katalog…</p>
+        <ul id="seznam-komodit"></ul>
       </section>
 
       <section id="trhy" aria-labelledby="nadpis-trhy">
@@ -518,6 +533,49 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) obnovitTrh(); });
     setInterval(() => { if (!document.hidden) obnovitTrh(); }, 60000);
     obnovitTrh();
+  </script>
+  <script>
+    const hledaniKomodit = document.querySelector('#hledat-komodity');
+    const stavKomodit = document.querySelector('#stav-komodit');
+    const seznamKomodit = document.querySelector('#seznam-komodit');
+    const souborKomodit = 'https://raw.githubusercontent.com/w5b52zmnjb-hash/Obchodov-n--termixx69/main/komodity.json';
+    const zakladOdkazu = 'https://capital.com/en-eu/markets/commodities/';
+    const casKomodit = new Intl.DateTimeFormat('cs-CZ', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Prague'});
+
+    async function nacistKomodity() {
+      try {
+        const odpoved = await fetch(souborKomodit, {cache:'no-cache', signal:AbortSignal.timeout(12000)});
+        if (!odpoved.ok) throw new Error('Katalog je nedostupný');
+        const data = await odpoved.json();
+        const datum = new Date(data.checkedAt);
+        const kontrola = casKomodit.format(datum);
+        const polozky = data.instruments.filter(polozka => typeof polozka.name === 'string' &&
+          typeof polozka.symbol === 'string' && typeof polozka.url === 'string' && polozka.url.startsWith(zakladOdkazu));
+        if (!polozky.length) throw new Error('Katalog je prázdný');
+        const stare = Date.now() - datum.getTime() > 48 * 3600000;
+        function zobrazit() {
+          const dotaz = hledaniKomodit.value.trim().toLocaleLowerCase('cs');
+          const shody = polozky.filter(polozka => (polozka.name + ' ' + polozka.symbol).toLocaleLowerCase('cs').includes(dotaz));
+          seznamKomodit.replaceChildren(...shody.map(polozka => {
+            const radek = document.createElement('li');
+            const odkaz = document.createElement('a');
+            odkaz.href = polozka.url;
+            odkaz.textContent = polozka.name;
+            const symbol = document.createElement('small');
+            symbol.textContent = polozka.symbol + (polozka.missingSince ? ' · čeká na ověření dostupnosti' : '');
+            radek.append(odkaz, symbol);
+            return radek;
+          }));
+          stavKomodit.textContent = 'Zobrazeno ' + shody.length + ' z ' + polozky.length +
+            ' · poslední úspěšná kontrola ' + kontrola + ' (Praha)' + (stare ? ' · data jsou starší než 48 hodin' : '');
+        }
+        hledaniKomodit.addEventListener('input', zobrazit);
+        zobrazit();
+      } catch (chyba) {
+        stavKomodit.textContent = 'Katalog se nepodařilo načíst. Nabídku můžeš otevřít přímo u zdroje výše.';
+      }
+    }
+    nacistKomodity();
   </script>
 </body>
 </html>
