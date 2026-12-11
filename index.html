@@ -102,6 +102,14 @@
       nav { display: flex; flex-wrap: wrap; }
       .fields, dl { grid-template-columns: 1fr; }
     }
+  
+    .sidebar-panel { margin: 10px 0; padding: 9px 10px; border: 1px solid #45617e; border-radius: 8px; }
+    .sidebar-panel summary { cursor: pointer; font-weight: 650; }
+    .sidebar-panel p { font-size: .9rem; margin: 8px 0; }
+    .sidebar-panel a { font-size: .9rem; padding: 5px 0; text-decoration: underline; }
+    #scenar-graf { width: 100%; max-width: 600px; display: block; margin-top: 12px; }
+    .market-grid { display: grid; gap: 10px; }
+    .market-grid p { margin: 0; }
   </style>
 </head>
 <body>
@@ -109,6 +117,16 @@
     <aside>
       <strong>Simulátor CFD</strong>
       <nav aria-label="Hlavní navigace">
+        <details class="sidebar-panel">
+          <summary>Přehled trhů</summary>
+          <p>Co sledovat u měn, indexů a ropy.</p>
+          <a href="#trhy">Otevřít přehled trhů</a>
+        </details>
+        <details class="sidebar-panel">
+          <summary>Grafy a výpočty</summary>
+          <p>Jak číst graf a zadat scénář do simulátoru.</p>
+          <a href="#grafy">Otevřít průvodce grafy</a>
+        </details>
         <a href="#pozice">Pozice</a>
         <a href="#vysledek">Výsledek</a>
         <a href="#napoveda">Nápověda</a>
@@ -132,7 +150,7 @@
             </label>
 
             <label>
-              PL měna
+              Měna výpočtu
               <select name="mena">
                 <option value="EUR">EUR</option>
                 <option value="USD">USD</option>
@@ -180,6 +198,31 @@
         </dl>
       </section>
 
+
+      <section id="trhy" aria-labelledby="nadpis-trhy">
+        <h2 id="nadpis-trhy">Přehled trhů</h2>
+        <p>Odkazy vedou na průběžně aktualizované zdroje. Simulátor nepřebírá živé ceny ani zprávy.</p>
+        <div class="market-grid">
+          <p><strong>Měny.</strong> U EUR/USD sleduj zveřejnění rozhodnutí ECB a Fedu a porovnej spread před událostí a po ní. <a href="https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html">Kalendář ECB</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Kalendář Fedu</a></p>
+          <p><strong>Indexy.</strong> Pro scénáře vývoje amerických indexů sleduj inflaci a údaje o zaměstnanosti. <a href="https://www.bls.gov/schedule/">Kalendář BLS</a></p>
+          <p><strong>Ropa.</strong> Při simulaci porovnej reakci ceny kolem zveřejnění týdenních zásob. <a href="https://www.eia.gov/petroleum/supply/weekly/schedule.php">Termíny hlášení EIA</a></p>
+        </div>
+        <p>Při výběru instrumentu k porovnání si u brokera ověř spread, poplatky, velikost kontraktu a požadovanou marži. V simulátoru porovnej příznivý i nepříznivý pohyb ceny.</p>
+      </section>
+
+      <section id="grafy" aria-labelledby="nadpis-grafy">
+        <h2 id="nadpis-grafy">Grafy a výpočty</h2>
+        <ul>
+          <li><strong>Svíčkový graf</strong> ukazuje otevření, maximum, minimum a zavření za jeden interval. Vyber cenu pro vstup a výstup a zadej ji do simulátoru.</li>
+          <li><strong>Spojničkový graf</strong> se hodí pro přehled vývoje ceny za delší období. Vyzkoušej dvě různé výstupní ceny a porovnej výsledky.</li>
+          <li><strong>Objemový graf</strong> ukazuje aktivitu podle dostupného zdroje. U CFD ověř, zda poskytovatel ukazuje objem podkladového trhu, nebo jen počet změn kotace.</li>
+        </ul>
+        <h3>Výsledek při různých výstupních cenách</h3>
+        <p>Osa X ukazuje výstupní cenu a osa Y hrubý zisk či ztrátu. Bod odpovídá zadané výstupní ceně. Graf se obnovuje tlačítkem Vypočítat.</p>
+        <canvas id="scenar-graf" width="600" height="240" role="img" aria-label="Graf scénáře zisku nebo ztráty"></canvas>
+        <p id="scenar-popis"></p>
+      </section>
+
       <section id="napoveda" aria-labelledby="nadpis-napoveda">
         <h2 id="nadpis-napoveda">Jak výpočet funguje</h2>
         <ul>
@@ -204,6 +247,55 @@
     const zisk = document.querySelector("#zisk");
     const procenta = document.querySelector("#procenta");
 
+
+    function vykreslitScenar(vstup, vystup, jednotky, smer, vysledek, format) {
+      const canvas = document.querySelector("#scenar-graf");
+      const ctx = canvas.getContext("2d");
+      const dole = 198;
+      const nahore = 20;
+      const vlevo = 116;
+      const vpravo = 570;
+      const dolniCena = Math.max(0, Math.min(vstup * 0.98, vystup));
+      const horniCena = Math.max(vstup * 1.02, vystup);
+      const priCene = cena => (cena - vstup) * jednotky * smer;
+      const rozsah = Math.max(Math.abs(priCene(dolniCena)), Math.abs(priCene(horniCena)));
+      const popis = document.querySelector("#scenar-popis");
+      popis.textContent = "Při výstupní ceně " + format.format(vystup) +
+        " vychází hrubý výsledek " + format.format(vysledek) + ".";
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!Number.isFinite(rozsah) || rozsah === 0 || !Number.isFinite(horniCena)) return;
+      const x = cena => vlevo + (cena - dolniCena) / (horniCena - dolniCena) * (vpravo - vlevo);
+      const y = castka => (nahore + dole) / 2 - castka / rozsah * (dole - nahore) / 2;
+      ctx.strokeStyle = "#718096";
+      ctx.beginPath();
+      ctx.moveTo(vlevo, nahore);
+      ctx.lineTo(vlevo, dole);
+      ctx.moveTo(vlevo, y(0));
+      ctx.lineTo(vpravo, y(0));
+      ctx.stroke();
+      ctx.strokeStyle = "#1454bd";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x(dolniCena), y(priCene(dolniCena)));
+      ctx.lineTo(x(horniCena), y(priCene(horniCena)));
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#1454bd";
+      ctx.beginPath();
+      ctx.arc(x(vystup), y(vysledek), 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#192638";
+      ctx.font = "14px system-ui";
+      ctx.textAlign = "right";
+      ctx.fillText(format.format(rozsah), vlevo - 8, nahore + 5, vlevo - 12);
+      ctx.fillText(format.format(0), vlevo - 8, y(0) + 5);
+      ctx.fillText(format.format(-rozsah), vlevo - 8, dole + 5, vlevo - 12);
+      ctx.textAlign = "left";
+      ctx.fillText(format.format(dolniCena), vlevo, dole + 26, 140);
+      ctx.textAlign = "right";
+      ctx.fillText(format.format(horniCena), vpravo, dole + 26, 140);
+    }
+
     function vypocitat() {
       const data = new FormData(formular);
       const jednotky = Number(data.get("jednotky"));
@@ -225,6 +317,9 @@
         zisk.textContent = "—";
         procenta.textContent = "—";
         zisk.className = "";
+        const canvas = document.querySelector("#scenar-graf");
+        canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+        document.querySelector("#scenar-popis").textContent = "";
         return;
       }
 
@@ -238,6 +333,7 @@
         maximumFractionDigits: 2
       });
 
+      vykreslitScenar(vstup, vystup, jednotky, smer, hrubyVysledek, penize);
       hodnota.textContent = penize.format(hodnotaPozice);
       marze.textContent = penize.format(pocatecniMarze);
       zisk.textContent = penize.format(hrubyVysledek);
