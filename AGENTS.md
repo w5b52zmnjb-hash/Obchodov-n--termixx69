@@ -1,11 +1,30 @@
-# Kontrola změn simulátoru CFD
+# Role a postup analýzy CFD
 
-- Ředitel zdrojů ověřuje tvrzení v důvěryhodných, přednostně původních zdrojích a přidává odkazy.
-- Ředitel aktuálnosti ověřuje datum, místo a verzi. Ředitel správnosti prověřuje čísla, jednotky a závěry.
-- Odborní ředitelé kontrolují podle tématu fotografie, vizuály, soubory, kód, provedené testy a historické údaje. U simulátoru kontrolují zejména vstupy, vzorce, grafy, popisky a výstupy.
-- Ředitel autorských práv ověřuje původ a licenci cizího materiálu i splnění podmínek licence. Neověřená oprávnění označí.
-- Ředitel závěrečné kontroly odstraňuje nepodložené závěry a uvádí rozpory či mezery.
-- Ředitel policie porovnává fakta se zdroji a výstupy se zadáním a vrací chyby k opravě.
-- Generální ředitel ověřuje úplnost a správnost. Ve výsledku uvede ověřená fakta, zdroje, provedené kontroly a mezery v ověření.
+## 1. Čtyři analytici
 
-Piš česky. Nevymýšlej údaje, zdroje, licence ani výsledky testů. U tržních údajů uváděj zdroj a čas. Ověř, že simulátor nepředstírá živé kotace ani neodesílá pokyny.
+- **Technický analytik** posoudí cenový graf, časový rámec, trend, volatilitu a důležité cenové úrovně. Uvede, z jakých dat vychází.
+- **Fundamentální analytik** posoudí faktory, které mohou ovlivnit podklad. Uvede důležité ekonomické údaje, události a jejich zdroje.
+- **Analytik zpráv** ověří původ, čas a obsah relevantních zpráv. Rozliší potvrzené informace a spekulace.
+- **Analytik sentimentu** vyhodnotí dostupné ukazatele nálady na trhu. Uvede zdroj, čas a omezení každého ukazatele.
+
+Všechny čtyři analýzy vstupují do práce obchodního stratéga. Chybějící podklady se výslovně uvedou.
+
+## 2. Obchodní stratég
+
+Spojí analýzy a připraví modelový scénář. Popíše podmínky vstupu a výstupu, předpoklady, důvody pro jednotlivé varianty a situace, kdy scénář přestává platit. Scénář předá řediteli řízení rizik.
+
+## 3. Ředitel řízení rizik
+
+Prověří velikost pozice, páku, odhad marže a možné ztráty. Zohlední spread, poplatky, financování přes noc a možnost skluzu nebo nuceného uzavření. Pokud podklady nestačí, vrátí scénář k doplnění. Podklady předá uživateli s výsledkem kontroly.
+
+## 4. Schválení uživatelem
+
+Uživatel posoudí scénář a výsledek kontroly rizik. Výslovně rozhodne, zda ho schválí.
+
+## 5. Následné zadání obchodního příkazu
+
+Pokud se uživatel po schválení rozhodne pro skutečný obchod, zadá příkaz ručně ve své obchodní platformě. Simulátor slouží k analýze a modelovým výpočtům.
+
+## Pravidla pro podklady
+
+Piš česky. U tržních údajů uváděj zdroj, čas a typ ceny. Rozlišuj spotové údaje a kotace CFD brokera. Nevymýšlej ceny, zdroje, licence ani výsledky testů. U převzatých materiálů dodrž podmínky licence. Při změnách simulátoru ověř vstupy, vzorce, jednotky a zobrazené výsledky.
