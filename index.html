@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulátor CFD</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: #192638;
+      background: #f2f5f9;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      padding: 28px 16px;
+      color: white;
+      background: #13243a;
+    }
+
+    aside strong {
+      display: block;
+      margin-bottom: 22px;
+    }
+
+    nav a {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: #dce8f6;
+      text-decoration: none;
+    }
+
+    nav a:hover, nav a:focus-visible { background: #2b4563; }
+
+    main {
+      width: 100%;
+      max-width: 920px;
+      padding: 32px;
+    }
+
+    h1 { margin: 0; }
+    h2 { margin-top: 0; }
+
+    section {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px solid #dce4ef;
+      border-radius: 12px;
+      background: white;
+    }
+
+    .fields, dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    label { display: block; }
+
+    input, select, button {
+      font: inherit;
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+
+    input, select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      border: 1px solid #a9b8ca;
+      background: white;
+      color: inherit;
+    }
+
+    button {
+      margin-top: 16px;
+      border: 0;
+      background: #1454bd;
+      color: white;
+      cursor: pointer;
+    }
+
+    dt { color: #425570; }
+    dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 700; }
+    .profit { color: #08764b; }
+    .loss, #chyba { color: #a82130; }
+    #chyba:empty { display: none; }
+
+    @media (max-width: 620px) {
+      .layout { grid-template-columns: 1fr; }
+      aside, main { padding: 16px; }
+      aside strong { margin-bottom: 6px; }
+      nav { display: flex; flex-wrap: wrap; }
+      .fields, dl { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <strong>Simulátor CFD</strong>
+      <nav aria-label="Hlavní navigace">
+        <a href="#pozice">Pozice</a>
+        <a href="#vysledek">Výsledek</a>
+        <a href="#napoveda">Nápověda</a>
+      </nav>
+    </aside>
+
+    <main>
+      <h1>Simulace CFD obchodu</h1>
+      <p>Zadej parametry obchodu a porovnej marži s výsledkem pozice.</p>
+
+      <section id="pozice" aria-labelledby="nadpis-pozice">
+        <h2 id="nadpis-pozice">Parametry pozice</h2>
+        <form id="simulace">
+          <div class="fields">
+            <label>
+              Směr obchodu
+              <select name="smer">
+                <option value="long">Nákup (Long)</option>
+                <option value="short">Prodej (Short)</option>
+              </select>
+            </label>
+
+            <label>
+              PL měna
+              <select name="mena">
+                <option value="EUR">EUR</option>
+                <option value="USD">USD</option>
+                <option value="CZK">CZK</option>
+              </select>
+            </label>
+
+            <label>
+              Velikost pozice v jednotkách
+              <input name="jednotky" type="number" min="0.000001"
+                     step="any" value="10" required>
+            </label>
+
+            <label>
+              Vstupní cena za jednotku
+              <input name="vstup" type="number" min="0.000001"
+                     step="any" value="100" required>
+            </label>
+
+            <label>
+              Výstupní cena za jednotku
+              <input name="vystup" type="number" min="0"
+                     step="any" value="95" required>
+            </label>
+
+            <label>
+              Páka (např. 10 pro 10 : 1)
+              <input name="paka" type="number" min="1"
+                     step="any" value="10" required>
+            </label>
+          </div>
+
+          <button type="submit">Vypočítat</button>
+          <p id="chyba" role="alert"></p>
+        </form>
+      </section>
+
+      <section id="vysledek" aria-labelledby="nadpis-vysledek">
+        <h2 id="nadpis-vysledek">Výsledek simulace</h2>
+        <dl aria-live="polite" aria-atomic="true">
+          <div><dt>Hodnota pozice při vstupu</dt><dd id="hodnota">—</dd></div>
+          <div><dt>Odhad počáteční marže</dt><dd id="marze">—</dd></div>
+          <div><dt>Hrubý zisk nebo ztráta</dt><dd id="zisk">—</dd></div>
+          <div><dt>Výsledek vůči počáteční marži</dt><dd id="procenta">—</dd></div>
+        </dl>
+      </section>
+
+      <section id="napoveda" aria-labelledby="nadpis-napoveda">
+        <h2 id="nadpis-napoveda">Jak výpočet funguje</h2>
+        <ul>
+          <li>Hodnota pozice je vstupní cena krát počet jednotek.</li>
+          <li>Odhad počáteční marže je hodnota pozice dělená pákou.</li>
+          <li>Při nákupu je hrubý výsledek výstupní cena minus vstupní cena,
+              krát počet jednotek. Při prodeji je rozdíl cen opačný.</li>
+        </ul>
+        <p>Výpočet předpokládá lineární CFD a ceny ve zvolené měně.
+          Nezahrnuje měnovou konverzi, poplatky ani financování přes noc.
+          Pro simulaci spreadu můžeš zadat skutečné nákupní a prodejní ceny.
+          Výpočet nesimuluje nucené uzavření pozice brokerem.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const formular = document.querySelector("#simulace");
+    const chyba = document.querySelector("#chyba");
+    const hodnota = document.querySelector("#hodnota");
+    const marze = document.querySelector("#marze");
+    const zisk = document.querySelector("#zisk");
+    const procenta = document.querySelector("#procenta");
+
+    function vypocitat() {
+      const data = new FormData(formular);
+      const jednotky = Number(data.get("jednotky"));
+      const vstup = Number(data.get("vstup"));
+      const vystup = Number(data.get("vystup"));
+      const paka = Number(data.get("paka"));
+      const smer = data.get("smer") === "short" ? -1 : 1;
+
+      const hodnotaPozice = vstup * jednotky;
+      const pocatecniMarze = hodnotaPozice / paka;
+      const hrubyVysledek = (vystup - vstup) * jednotky * smer;
+      const vysledekVuciMarzi = hrubyVysledek / pocatecniMarze;
+
+      if (![hodnotaPozice, pocatecniMarze, hrubyVysledek, vysledekVuciMarzi]
+          .every(Number.isFinite)) {
+        chyba.textContent = "Zadané hodnoty jsou mimo rozsah výpočtu.";
+        hodnota.textContent = "—";
+        marze.textContent = "—";
+        zisk.textContent = "—";
+        procenta.textContent = "—";
+        zisk.className = "";
+        return;
+      }
+
+      chyba.textContent = "";
+      const penize = new Intl.NumberFormat("cs-CZ", {
+        style: "currency",
+        currency: data.get("mena")
+      });
+      const podil = new Intl.NumberFormat("cs-CZ", {
+        style: "percent",
+        maximumFractionDigits: 2
+      });
+
+      hodnota.textContent = penize.format(hodnotaPozice);
+      marze.textContent = penize.format(pocatecniMarze);
+      zisk.textContent = penize.format(hrubyVysledek);
+      procenta.textContent = podil.format(vysledekVuciMarzi);
+
+      zisk.classList.toggle("profit", hrubyVysledek > 0);
+      zisk.classList.toggle("loss", hrubyVysledek < 0);
+    }
+
+    formular.addEventListener("submit", (udalost) => {
+      udalost.preventDefault();
+      vypocitat();
+    });
+
+    vypocitat();
+  </script>
+</body>
+</html>
