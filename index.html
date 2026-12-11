@@ -189,6 +189,7 @@
           <a href="#grafy">Otevřít průvodce grafy</a>
         </details>
         <a class="market-link" href="#sledovani">Sledování trhu · 24 h</a>
+        <a href="#demo-obchod">Simulátor se skutečnými cenami</a>
         <a href="#upozorneni">Tržní upozornění</a>
         <a href="#trhy-cfd">Trhy CFD</a>
         <a href="#komodity">Komoditní CFD</a>
@@ -286,6 +287,29 @@
         <button id="vlozit-ceny" type="button" disabled>Použít ceny v simulátoru</button>
         <button id="obnovit-trh" type="button">Obnovit data</button>
         <p>Průraz ceny nad průměr značí modelový scénář nákupu, průraz pod průměr scénář prodeje. Jde o výukové pravidlo. Spotové ceny se mohou lišit od kotací CFD brokera. <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles">Zdroj cen Coinbase Exchange</a></p>
+      </section>
+
+      <section id="demo-obchod" aria-labelledby="nadpis-demo-obchod">
+        <h2 id="nadpis-demo-obchod">Simulátor se skutečnými cenami</h2>
+        <p>Vyber pár v <a href="#sledovani">Sledování trhu</a>. Obchod používá spotové kotace Coinbase Exchange. Vypořádání, peníze a páka jsou simulované.</p>
+        <p id="demo-kotace" role="status">Načítám kotace…</p>
+        <form id="demo-formular">
+          <div class="fields">
+            <label>Směr cvičného obchodu <select name="smer"><option value="long">Nákup (Long)</option><option value="short">Prodej (Short)</option></select></label>
+            <label>Množství podkladového aktiva <input type="number" name="mnozstvi" min="0.00000001" max="1000000000" step="any" value="0.01" required></label>
+            <label>Modelová páka (např. 5 pro 5 : 1) <input type="number" name="paka" min="1" max="100" step="any" value="1" required></label>
+          </div>
+          <button id="demo-otevrit" type="submit">Otevřít cvičný obchod</button>
+          <button id="demo-zavrit" type="button" hidden>Zavřít cvičný obchod</button>
+        </form>
+        <dl>
+          <div><dt>Vstupní cena</dt><dd id="demo-vstup">—</dd></div>
+          <div><dt>Modelová počáteční marže</dt><dd id="demo-marze">—</dd></div>
+          <div><dt>Hrubý výsledek otevřené pozice</dt><dd id="demo-pl">—</dd></div>
+          <div><dt>Poslední uzavřený obchod</dt><dd id="demo-posledni">—</dd></div>
+        </dl>
+        <p id="demo-stav" role="status"></p>
+        <p>Výpočet zahrnuje rozdíl nákupní a prodejní kotace. Poplatky, financování, skluz a nucené uzavření se nemodelují. Skutečné kotace a marže CFD brokera se mohou lišit.</p>
       </section>
 
       <section id="upozorneni" aria-labelledby="nadpis-upozorneni">
@@ -653,6 +677,135 @@
       }
     }
     nacistKomodity();
+  </script>
+  <script>
+    const demoForm = document.querySelector('#demo-formular');
+    const demoOpen = document.querySelector('#demo-otevrit');
+    const demoClose = document.querySelector('#demo-zavrit');
+    const demoQuote = document.querySelector('#demo-kotace');
+    const demoStatus = document.querySelector('#demo-stav');
+    const demoKey = 'cfd-demo-v1';
+    let demo = {position: null, last: null};
+    try {
+      const saved = JSON.parse(localStorage.getItem(demoKey));
+      if (saved && typeof saved === 'object') demo = saved;
+    } catch { /* Úložiště může být v prohlížeči vypnuté. */ }
+    let demoBusy = false;
+    let quoteRequest = 0;
+    let lastDemoQuote;
+
+    function demoSymbol() { return demo.position?.symbol || trh.value; }
+    function demoMoney(value, currency) { return formatCena.format(value) + ' ' + currency; }
+    function exitPrice(position, quote) { return position.side === 'long' ? quote.bid : quote.ask; }
+    function grossResult(position, price) {
+      return (price - position.entry) * position.quantity * (position.side === 'long' ? 1 : -1);
+    }
+
+    function drawDemo() {
+      const position = demo.position;
+      const quote = lastDemoQuote?.symbol === demoSymbol() ? lastDemoQuote : null;
+      demoOpen.hidden = Boolean(position);
+      demoClose.hidden = !position;
+      demoOpen.disabled = demoBusy || !quote;
+      demoClose.disabled = demoBusy || !quote;
+      for (const field of ['smer', 'mnozstvi', 'paka']) demoForm.elements[field].disabled = demoBusy || Boolean(position);
+      document.querySelector('#demo-vstup').textContent = position ? demoMoney(position.entry, position.currency) : '—';
+      document.querySelector('#demo-marze').textContent = position ? demoMoney(position.margin, position.currency) : '—';
+      const result = document.querySelector('#demo-pl');
+      const value = position && quote ? grossResult(position, exitPrice(position, quote)) : null;
+      result.textContent = value === null ? '—' : demoMoney(value, position.currency);
+      result.classList.toggle('profit', value > 0);
+      result.classList.toggle('loss', value < 0);
+      document.querySelector('#demo-posledni').textContent = demo.last ?
+        demo.last.symbol + ' · ' + demoMoney(demo.last.result, demo.last.currency) : '—';
+    }
+
+    async function getDemoQuote(symbol) {
+      const url = 'https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/ticker';
+      const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error('Kotace je nedostupná');
+      const ticker = await response.json();
+      const bid = Number(ticker.bid);
+      const ask = Number(ticker.ask);
+      if (!(Number.isFinite(bid) && Number.isFinite(ask) && bid > 0 && ask >= bid)) throw new Error('Neplatná kotace');
+      return {symbol, bid, ask, receivedAt: Date.now()};
+    }
+
+    function showDemoQuote(quote) {
+      lastDemoQuote = quote;
+      const currency = demo.position?.currency || (dvojice.get(quote.symbol) || quote.symbol.split('-').at(-1));
+      demoQuote.textContent = quote.symbol + ' · bid ' + demoMoney(quote.bid, currency) +
+        ' · ask ' + demoMoney(quote.ask, currency) + ' · načteno ' + formatCas.format(quote.receivedAt) + ' (Praha)';
+    }
+
+    async function refreshDemo() {
+      if (demoBusy) return;
+      const serial = ++quoteRequest;
+      const symbol = demoSymbol();
+      try {
+        const quote = await getDemoQuote(symbol);
+        if (serial !== quoteRequest || symbol !== demoSymbol()) return;
+        showDemoQuote(quote);
+      } catch {
+        if (serial !== quoteRequest) return;
+        lastDemoQuote = null;
+        demoQuote.textContent = symbol + ' · kotace se nepodařilo načíst.';
+      }
+      drawDemo();
+    }
+
+    async function changeDemo(action) {
+      if (demoBusy) return;
+      demoBusy = true;
+      quoteRequest++;
+      demoStatus.textContent = '';
+      drawDemo();
+      try {
+        const symbol = demoSymbol();
+        const quote = await getDemoQuote(symbol);
+        if (symbol !== demoSymbol()) throw new Error('Změnil se pár');
+        action(quote);
+        showDemoQuote(quote);
+        try { localStorage.setItem(demoKey, JSON.stringify(demo)); }
+        catch { demoStatus.textContent += ' Záznam zůstane jen do zavření stránky.'; }
+      } catch {
+        lastDemoQuote = null;
+        demoQuote.textContent = 'Aktuální kotace není dostupná.';
+        demoStatus.textContent = 'Cvičný obchod se nezměnil. Počkej na novou kotaci a zkus to znovu.';
+      } finally {
+        demoBusy = false;
+        drawDemo();
+      }
+    }
+
+    demoForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (demo.position) return;
+      const side = demoForm.elements.smer.value;
+      const quantity = demoForm.elements.mnozstvi.valueAsNumber;
+      const leverage = demoForm.elements.paka.valueAsNumber;
+      changeDemo(quote => {
+        const currency = dvojice.get(quote.symbol);
+        const entry = side === 'long' ? quote.ask : quote.bid;
+        demo.position = {symbol: quote.symbol, currency, side, quantity, entry, margin: entry * quantity / leverage};
+        demoStatus.textContent = 'Otevřeno: ' + quote.symbol + ' · ' + (side === 'long' ? 'nákup' : 'prodej');
+      });
+    });
+    demoClose.addEventListener('click', () => {
+      if (!demo.position) return;
+      changeDemo(quote => {
+        const position = demo.position;
+        const price = exitPrice(position, quote);
+        demo.last = {symbol: position.symbol, currency: position.currency, result: grossResult(position, price)};
+        demo.position = null;
+        demoStatus.textContent = 'Uzavřeno za ' + demoMoney(price, position.currency) + '.';
+      }).then(refreshDemo);
+    });
+    trh.addEventListener('change', () => { if (!demo.position) refreshDemo(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDemo(); });
+    setInterval(() => { if (!document.hidden) refreshDemo(); }, 15000);
+    drawDemo();
+    refreshDemo();
   </script>
 </body>
 </html>
