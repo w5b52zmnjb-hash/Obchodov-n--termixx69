@@ -695,7 +695,8 @@
     let lastDemoQuote;
 
     function demoSymbol() { return demo.position?.symbol || trh.value; }
-    function demoMoney(value, currency) { return formatCena.format(value) + ' ' + currency; }
+    const demoFormat = new Intl.NumberFormat('cs-CZ', {maximumFractionDigits: 10});
+    function demoMoney(value, currency) { return demoFormat.format(value) + ' ' + currency; }
     function exitPrice(position, quote) { return position.side === 'long' ? quote.bid : quote.ask; }
     function grossResult(position, price) {
       return (price - position.entry) * position.quantity * (position.side === 'long' ? 1 : -1);
