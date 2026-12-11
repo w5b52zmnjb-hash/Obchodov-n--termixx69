@@ -1,0 +1,504 @@
+{
+  "source": "https://capital.com/en-eu/markets/commodities",
+  "checkedAt": "2026-12-11T20:32:22+00:00",
+  "instruments": [
+    {
+      "id": "/en-eu/markets/commodities/aluminum-spot-commodity",
+      "symbol": "Aluminum",
+      "name": "Aluminum Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/aluminum-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/brent-crude-oil-spot-commodity-1",
+      "symbol": "Oil - Brent",
+      "name": "Brent Crude Oil Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/brent-crude-oil-spot-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/brent-crude-oil-spot-commodity-3",
+      "symbol": "Oil - Brent",
+      "name": "Brent Crude Oil Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/brent-crude-oil-spot-commodity-3"
+    },
+    {
+      "id": "/en-eu/markets/commodities/brent-oil-feb-2027-commodity",
+      "symbol": "LCOG2027",
+      "name": "Brent Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/brent-oil-feb-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/brent-oil-mar-2027-commodity",
+      "symbol": "LCOH2027",
+      "name": "Brent Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/brent-oil-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/carbon-emissions-future-commodity",
+      "symbol": "ECFZ2027",
+      "name": "Carbon Emissions Future",
+      "url": "https://capital.com/en-eu/markets/commodities/carbon-emissions-future-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/carbon-emissions-future-commodity-3",
+      "symbol": "ECFZ2026",
+      "name": "Carbon Emissions Future",
+      "url": "https://capital.com/en-eu/markets/commodities/carbon-emissions-future-commodity-3"
+    },
+    {
+      "id": "/en-eu/markets/commodities/uk-cocoa-no-7-spot-commodity",
+      "symbol": "LCC",
+      "name": "Cocoa UK",
+      "url": "https://capital.com/en-eu/markets/commodities/uk-cocoa-no-7-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/cocoa-uk-dec-2026-commodity",
+      "symbol": "LCCZ2026",
+      "name": "Cocoa UK Future",
+      "url": "https://capital.com/en-eu/markets/commodities/cocoa-uk-dec-2026-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/cocoa-uk-mar-2027-commodity",
+      "symbol": "LCCH2027",
+      "name": "Cocoa UK Future",
+      "url": "https://capital.com/en-eu/markets/commodities/cocoa-uk-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/cocoa-us-future-commodity",
+      "symbol": "CCU2026",
+      "name": "Cocoa US Future",
+      "url": "https://capital.com/en-eu/markets/commodities/cocoa-us-future-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/cocoa-us-future-commodity-3",
+      "symbol": "CCH2027",
+      "name": "Cocoa US Future",
+      "url": "https://capital.com/en-eu/markets/commodities/cocoa-us-future-commodity-3"
+    },
+    {
+      "id": "/en-eu/markets/commodities/cocoa-us-may-2027-commodity",
+      "symbol": "CCK2027",
+      "name": "Cocoa US Future",
+      "url": "https://capital.com/en-eu/markets/commodities/cocoa-us-may-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/robusta-coffee-spot-commodity",
+      "symbol": "LRC",
+      "name": "Coffee UK",
+      "url": "https://capital.com/en-eu/markets/commodities/robusta-coffee-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/coffee-uk-jan-2027-commodity",
+      "symbol": "LRCF2027",
+      "name": "Coffee UK Future",
+      "url": "https://capital.com/en-eu/markets/commodities/coffee-uk-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/coffee-us-mar-2027-commodity",
+      "symbol": "KCH2027",
+      "name": "Coffee US Future",
+      "url": "https://capital.com/en-eu/markets/commodities/coffee-us-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/copper-spot-commodity",
+      "symbol": "Copper",
+      "name": "Copper Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/copper-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/uk-copper-commodity",
+      "symbol": "MCU3",
+      "name": "Copper UK",
+      "url": "https://capital.com/en-eu/markets/commodities/uk-copper-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/copper-us-mar-2027-commodity",
+      "symbol": "HGH2027",
+      "name": "Copper US Future",
+      "url": "https://capital.com/en-eu/markets/commodities/copper-us-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/corn-mar-2027-commodity",
+      "symbol": "CH2027",
+      "name": "Corn Future",
+      "url": "https://capital.com/en-eu/markets/commodities/corn-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/corn-spot-commodity",
+      "symbol": "Corn",
+      "name": "Corn Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/corn-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/cotton-mar-2027-commodity",
+      "symbol": "CTH2027",
+      "name": "Cotton Future",
+      "url": "https://capital.com/en-eu/markets/commodities/cotton-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/cotton-no-2-spot-commodity",
+      "symbol": "US Cotton",
+      "name": "Cotton No 2 Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/cotton-no-2-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/crude-oil-feb-2027-commodity",
+      "symbol": "CLG2027",
+      "name": "Crude Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/crude-oil-feb-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/crude-oil-jan-2027-commodity",
+      "symbol": "CLF2027",
+      "name": "Crude Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/crude-oil-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/crude-oil-mar-2027-commodity",
+      "symbol": "CLH2027",
+      "name": "Crude Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/crude-oil-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/feeder-cattle-spot-commodity",
+      "symbol": "Feeder Cattle",
+      "name": "Feeder Cattle Rolling",
+      "url": "https://capital.com/en-eu/markets/commodities/feeder-cattle-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/gasoil-spot-commodity-1",
+      "symbol": "Gasoil",
+      "name": "Gasoil Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/gasoil-spot-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/gasoline-jan-2027-commodity",
+      "symbol": "RBF2027",
+      "name": "Gasoline Future",
+      "url": "https://capital.com/en-eu/markets/commodities/gasoline-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/rbob-gasoline-spot-commodity",
+      "symbol": "Gasoline",
+      "name": "Gasoline Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/rbob-gasoline-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/gold-feb-2027-commodity",
+      "symbol": "GCG2027",
+      "name": "Gold Future",
+      "url": "https://capital.com/en-eu/markets/commodities/gold-feb-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/gold-spot-commodity",
+      "symbol": "Gold",
+      "name": "Gold Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/gold-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/gold-spot-commodity-3",
+      "symbol": "Gold",
+      "name": "Gold Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/gold-spot-commodity-3"
+    },
+    {
+      "id": "/en-eu/markets/commodities/gold-spot-lbma-commodity",
+      "symbol": "Gold",
+      "name": "Gold Spot LBMA",
+      "url": "https://capital.com/en-eu/markets/commodities/gold-spot-lbma-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/heating-oil-feb-2027-commodity",
+      "symbol": "HOG2027",
+      "name": "Heating Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/heating-oil-feb-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/heating-oil-jan-2027-commodity",
+      "symbol": "HOF2027",
+      "name": "Heating Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/heating-oil-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/heating-oil-spot-commodity",
+      "symbol": "Heating Oil",
+      "name": "Heating Oil Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/heating-oil-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/iron-ore-spot-commodity-1",
+      "symbol": "TSI",
+      "name": "Iron ORE Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/iron-ore-spot-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/lead-commodity-1",
+      "symbol": "Lead",
+      "name": "Lead",
+      "url": "https://capital.com/en-eu/markets/commodities/lead-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/lean-hogs-feb-2027-commodity",
+      "symbol": "LHG2027",
+      "name": "Lean Hogs Future",
+      "url": "https://capital.com/en-eu/markets/commodities/lean-hogs-feb-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/lean-hogs-spot-commodity",
+      "symbol": "Lean Hogs",
+      "name": "Lean Hogs Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/lean-hogs-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/live-cattle-feb-2027-commodity",
+      "symbol": "LCG2027",
+      "name": "Live Cattle Future",
+      "url": "https://capital.com/en-eu/markets/commodities/live-cattle-feb-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/live-cattle-spot-commodity",
+      "symbol": "Live Cattle",
+      "name": "Live Cattle Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/live-cattle-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/london-gas-oil-dec-2026-commodity",
+      "symbol": "LGOZ2026",
+      "name": "London Gas Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/london-gas-oil-dec-2026-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/london-gas-oil-jan-2027-commodity",
+      "symbol": "LGOF2027",
+      "name": "London Gas Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/london-gas-oil-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/lumber-jan-2027-commodity",
+      "symbol": "LXRF2027",
+      "name": "Lumber Future",
+      "url": "https://capital.com/en-eu/markets/commodities/lumber-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/lumber-spot-commodity",
+      "symbol": "Lumber",
+      "name": "Lumber Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/lumber-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/natural-gas-eu-ttf-jan-2027-commodity",
+      "symbol": "TRNLTTFMF2027",
+      "name": "Natural Gas EU TTF Future",
+      "url": "https://capital.com/en-eu/markets/commodities/natural-gas-eu-ttf-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/natural-gas-feb-2027-commodity",
+      "symbol": "NGG2027",
+      "name": "Natural Gas Future",
+      "url": "https://capital.com/en-eu/markets/commodities/natural-gas-feb-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/natural-gas-jan-2027-commodity",
+      "symbol": "NGF2027",
+      "name": "Natural Gas Future",
+      "url": "https://capital.com/en-eu/markets/commodities/natural-gas-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/natural-gas-uk-jan-2027-commodity",
+      "symbol": "NGLNMF2027",
+      "name": "Natural Gas UK Future",
+      "url": "https://capital.com/en-eu/markets/commodities/natural-gas-uk-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/nickel-spot-commodity",
+      "symbol": "Nickel",
+      "name": "Nickel",
+      "url": "https://capital.com/en-eu/markets/commodities/nickel-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/oats-mar-2027-commodity",
+      "symbol": "OH2027",
+      "name": "Oats Future",
+      "url": "https://capital.com/en-eu/markets/commodities/oats-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/oats-spot-commodity",
+      "symbol": "Oats",
+      "name": "Oats Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/oats-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/orange-juice-jan-2027-commodity",
+      "symbol": "OJF2027",
+      "name": "Orange Juice Future",
+      "url": "https://capital.com/en-eu/markets/commodities/orange-juice-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/orange-juice-spot-commodity",
+      "symbol": "Orange Juice",
+      "name": "Orange Juice Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/orange-juice-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/palladium-mar-2027-commodity",
+      "symbol": "PAH2027",
+      "name": "Palladium Future",
+      "url": "https://capital.com/en-eu/markets/commodities/palladium-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/palladium-spot-commodity-1",
+      "symbol": "Palladium",
+      "name": "Palladium Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/palladium-spot-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/platinum-future-commodity-1",
+      "symbol": "PLF2027",
+      "name": "Platinum Future",
+      "url": "https://capital.com/en-eu/markets/commodities/platinum-future-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/platinum-spot-commodity-1",
+      "symbol": "Platinum",
+      "name": "Platinum Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/platinum-spot-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/rough-rice-commodity-1",
+      "symbol": "RR",
+      "name": "Rough Rice Rolling",
+      "url": "https://capital.com/en-eu/markets/commodities/rough-rice-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/silver-mar-2027-commodity",
+      "symbol": "SIH2027",
+      "name": "Silver Future",
+      "url": "https://capital.com/en-eu/markets/commodities/silver-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/silver-spot-commodity",
+      "symbol": "Silver",
+      "name": "Silver Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/silver-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/silver-vip-commodity",
+      "symbol": "Silver",
+      "name": "Silver Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/silver-vip-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/soybean-meal-jan-2027-commodity",
+      "symbol": "SMF2027",
+      "name": "Soybean Meal Future",
+      "url": "https://capital.com/en-eu/markets/commodities/soybean-meal-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/soybean-meal-spot-commodity",
+      "symbol": "Soybean Meal",
+      "name": "Soybean Meal Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/soybean-meal-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/soybean-oil-jan-2027-commodity",
+      "symbol": "BOF2027",
+      "name": "Soybean Oil Future",
+      "url": "https://capital.com/en-eu/markets/commodities/soybean-oil-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/soybean-oil-spot-commodity",
+      "symbol": "Soybean Oil",
+      "name": "Soybean Oil Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/soybean-oil-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/soybean-spot-commodity",
+      "symbol": "Soybean",
+      "name": "Soybean Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/soybean-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/soybeans-jan-2027-commodity",
+      "symbol": "SF2027",
+      "name": "Soybeans Future",
+      "url": "https://capital.com/en-eu/markets/commodities/soybeans-jan-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/sugar-uk-mar-2027-commodity",
+      "symbol": "LSUH2027",
+      "name": "Sugar UK Future",
+      "url": "https://capital.com/en-eu/markets/commodities/sugar-uk-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/us-sugar-no-11-spot-commodity",
+      "symbol": "SB",
+      "name": "Sugar US",
+      "url": "https://capital.com/en-eu/markets/commodities/us-sugar-no-11-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/sugar-us-mar-2027-commodity",
+      "symbol": "SBH2027",
+      "name": "Sugar US Future",
+      "url": "https://capital.com/en-eu/markets/commodities/sugar-us-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/uk-sugar-no-5-spot-commodity",
+      "symbol": "UK Sugar",
+      "name": "UK Sugar No 5 Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/uk-sugar-no-5-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/us-cocoa-spot-commodity",
+      "symbol": "US Cocoa",
+      "name": "US Cocoa Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/us-cocoa-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/us-coffee-arabica-spot-commodity",
+      "symbol": "Coffee Arabica",
+      "name": "US Coffee Arabica Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/us-coffee-arabica-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/us-crude-oil-spot-commodity-1",
+      "symbol": "Oil - Crude",
+      "name": "US Crude Oil Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/us-crude-oil-spot-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/us-crude-oil-spot-vip-commodity",
+      "symbol": "Oil - Crude",
+      "name": "US Crude Oil Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/us-crude-oil-spot-vip-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/us-natural-gas-spot-commodity-1",
+      "symbol": "Natural Gas",
+      "name": "US Natural Gas Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/us-natural-gas-spot-commodity-1"
+    },
+    {
+      "id": "/en-eu/markets/commodities/wheat-spot-commodity",
+      "symbol": "Wheat",
+      "name": "Wheat Spot",
+      "url": "https://capital.com/en-eu/markets/commodities/wheat-spot-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/wheat-uk-may-2027-commodity",
+      "symbol": "LWBK2027",
+      "name": "Wheat UK Future",
+      "url": "https://capital.com/en-eu/markets/commodities/wheat-uk-may-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/wheat-us-mar-2027-commodity",
+      "symbol": "WH2027",
+      "name": "Wheat US Future",
+      "url": "https://capital.com/en-eu/markets/commodities/wheat-us-mar-2027-commodity"
+    },
+    {
+      "id": "/en-eu/markets/commodities/zinc-commodity",
+      "symbol": "MZN3",
+      "name": "Zinc",
+      "url": "https://capital.com/en-eu/markets/commodities/zinc-commodity"
+    }
+  ]
+}
