@@ -189,6 +189,7 @@
           <a href="#grafy">Otevřít průvodce grafy</a>
         </details>
         <a class="market-link" href="#sledovani">Sledování trhu · 24 h</a>
+        <a href="#upozorneni">Tržní upozornění</a>
         <a href="#trhy-cfd">Trhy CFD</a>
         <a href="#komodity">Komoditní CFD</a>
         <a href="#pozice">Pozice</a>
@@ -277,6 +278,14 @@
         <button id="vlozit-ceny" type="button" disabled>Použít ceny v simulátoru</button>
         <button id="obnovit-trh" type="button">Obnovit data</button>
         <p>Průraz ceny nad průměr značí modelový scénář nákupu, průraz pod průměr scénář prodeje. Jde o výukové pravidlo. Spotové ceny se mohou lišit od kotací CFD brokera. <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles">Zdroj cen Coinbase Exchange</a></p>
+      </section>
+
+      <section id="upozorneni" aria-labelledby="nadpis-upozorneni">
+        <h2 id="nadpis-upozorneni">Tržní upozornění</h2>
+        <p>Každou hodinu se na pozadí kontrolují uzavřené hodinové svíčky BTC/USD a ETH/USD z Coinbase Exchange. Kontrola běží i při zavřené stránce.</p>
+        <p>Při překřížení šestihodinového průměru obsahuje upozornění směr průrazu, čas, poslední cenu a hodnotu průměru. Výsledek slouží k posouzení modelového scénáře v simulátoru. Podkladová data jsou spotové ceny.</p>
+        <p>E-mail se odesílá při novém průrazu, pokud správce nastavil odesílatele a příjemce. <a href="https://github.com/w5b52zmnjb-hash/Obchodov-n--termixx69/actions/workflows/trzni-upozorneni.yml">Historie hodinových kontrol</a></p>
+        <a href="#sledovani">Otevřít graf trhu</a>
       </section>
 
       <section id="trhy-cfd" aria-labelledby="nadpis-trhy-cfd">
