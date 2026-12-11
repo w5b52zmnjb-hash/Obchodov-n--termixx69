@@ -171,6 +171,11 @@
     .cfd-kategorie li { background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
     .cfd-kategorie a { display: block; font-weight: 750; }
     .cfd-kategorie p { margin: 4px 0 0; font-size: .87rem; }
+      .chart-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+    .chart-tools label { flex: 1 1 150px; }
+    .chart-tools button { margin: 0; }
+    #demo-svicky { max-width: none; cursor: crosshair; touch-action: manipulation; }
+    #svice-info { min-height: 3em; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
@@ -292,6 +297,15 @@
       <section id="demo-obchod" aria-labelledby="nadpis-demo-obchod">
         <h2 id="nadpis-demo-obchod">Simulátor se skutečnými cenami</h2>
         <p>Vyber pár v <a href="#sledovani">Sledování trhu</a>. Obchod používá spotové kotace Coinbase Exchange. Vypořádání, peníze a páka jsou simulované.</p>
+        <div class="chart-tools">
+          <label>Interval svíček <select id="interval-svicek"><option value="300">5 minut</option><option value="900">15 minut</option><option value="3600" selected>1 hodina</option><option value="21600">6 hodin</option><option value="86400">1 den</option></select></label>
+          <label>Nástroj kreslení <select id="kreslici-nastroj"><option value="inspect">Čtení grafu</option><option value="trend">Trendová čára</option><option value="level">Vodorovná hladina</option></select></label>
+          <button id="zpet-cara" type="button" disabled>Vzít čáru zpět</button>
+        </div>
+        <p id="stav-svicek" role="status">Načítám svíčky…</p>
+        <canvas id="demo-svicky" width="1000" height="440" aria-label="Svíčkový graf, modrá pro růst a červená pro pokles" role="img"></canvas>
+        <p id="svice-info">Trendovou čáru zakreslíš dvěma kliknutími nebo klepnutími. Pro vodorovnou hladinu stačí jedno.</p>
+        <p id="stav-kresby" role="status"></p>
         <p id="demo-kotace" role="status">Načítám kotace…</p>
         <form id="demo-formular">
           <div class="fields">
@@ -766,6 +780,7 @@
         const quote = await getDemoQuote(symbol);
         if (symbol !== demoSymbol()) throw new Error('Změnil se pár');
         action(quote);
+        demoForm.dispatchEvent(new Event('demo-position-change'));
         showDemoQuote(quote);
         try { localStorage.setItem(demoKey, JSON.stringify(demo)); }
         catch { demoStatus.textContent += ' Záznam zůstane jen do zavření stránky.'; }
@@ -807,6 +822,202 @@
     setInterval(() => { if (!document.hidden) refreshDemo(); }, 15000);
     drawDemo();
     refreshDemo();
+  </script>
+  <script>
+    const candleCanvas = document.querySelector('#demo-svicky');
+    const candleCtx = candleCanvas.getContext('2d');
+    const candleInterval = document.querySelector('#interval-svicek');
+    const drawingTool = document.querySelector('#kreslici-nastroj');
+    const undoLine = document.querySelector('#zpet-cara');
+    const candleStatus = document.querySelector('#stav-svicek');
+    const drawingStatus = document.querySelector('#stav-kresby');
+    const candleInfo = document.querySelector('#svice-info');
+    const chartText = new Intl.DateTimeFormat('cs-CZ', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Europe/Prague'});
+    const chartBox = {left: 16, right: 860, top: 18, bottom: 400};
+    const drawingKey = 'cfd-candle-drawings-v1';
+    let drawingsByPair = {};
+    try { drawingsByPair = JSON.parse(localStorage.getItem(drawingKey)) || {}; } catch { /* Kresby zůstanou v paměti. */ }
+    let candleData;
+    let firstPoint;
+    let cursorPoint;
+    let candleRequest = 0;
+
+    function activeDrawings() {
+      const symbol = candleData?.symbol;
+      return symbol && Array.isArray(drawingsByPair[symbol]) ? drawingsByPair[symbol] : [];
+    }
+
+    function repaintCandles() {
+      const ctx = candleCtx;
+      const {left, right, top, bottom} = chartBox;
+      ctx.clearRect(0, 0, candleCanvas.width, candleCanvas.height);
+      undoLine.disabled = !activeDrawings().length && !firstPoint;
+      if (!candleData) return;
+      const {rows, start, end, minimum, maximum, seconds, currency} = candleData;
+      const x = time => left + (time - start) / (end - start) * (right - left);
+      const y = price => bottom - (price - minimum) / (maximum - minimum) * (bottom - top);
+      ctx.font = '15px system-ui';
+      ctx.fillStyle = '#afc2d8';
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#263e57';
+      ctx.beginPath();
+      for (let index = 0; index <= 5; index++) {
+        const gridY = top + index * (bottom - top) / 5;
+        const price = maximum - index * (maximum - minimum) / 5;
+        ctx.moveTo(left, gridY);
+        ctx.lineTo(right, gridY);
+        ctx.fillText(formatCena.format(price) + ' ' + currency, right + 8, gridY + 5, 130);
+      }
+      for (let index = 0; index <= 4; index++) {
+        const time = start + index * (end - start) / 4;
+        const gridX = x(time);
+        ctx.moveTo(gridX, top);
+        ctx.lineTo(gridX, bottom);
+        ctx.fillText(chartText.format(time * 1000), gridX, bottom + 24, 135);
+      }
+      ctx.stroke();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, bottom - top);
+      ctx.clip();
+      const bodyWidth = Math.max(2, Math.min(22, (right - left) * seconds / (end - start) * .7));
+      for (const [time, low, high, open, close] of rows) {
+        const center = x(time + seconds / 2);
+        ctx.fillStyle = close >= open ? '#65bfff' : '#ff687e';
+        ctx.fillRect(center - 1, y(high), 2, Math.max(1, y(low) - y(high)));
+        ctx.fillRect(center - bodyWidth / 2, Math.min(y(open), y(close)), bodyWidth, Math.max(2, Math.abs(y(open) - y(close))));
+      }
+      ctx.strokeStyle = '#ffc481';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const drawing of activeDrawings()) {
+        if (drawing.kind === 'level') {
+          ctx.moveTo(left, y(drawing.a.price));
+          ctx.lineTo(right, y(drawing.a.price));
+        } else {
+          ctx.moveTo(x(drawing.a.time), y(drawing.a.price));
+          ctx.lineTo(x(drawing.b.time), y(drawing.b.price));
+        }
+      }
+      ctx.stroke();
+      if (cursorPoint) {
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = firstPoint ? '#ffc481' : '#829ab8';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        if (firstPoint) ctx.moveTo(x(firstPoint.time), y(firstPoint.price));
+        else ctx.moveTo(x(cursorPoint.time), top);
+        ctx.lineTo(x(cursorPoint.time), firstPoint ? y(cursorPoint.price) : bottom);
+        if (!firstPoint) {
+          ctx.moveTo(left, y(cursorPoint.price));
+          ctx.lineTo(right, y(cursorPoint.price));
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function chartPoint(event) {
+      if (!candleData) return null;
+      const rect = candleCanvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) * candleCanvas.width / rect.width;
+      const y = (event.clientY - rect.top) * candleCanvas.height / rect.height;
+      const {left, right, top, bottom} = chartBox;
+      if (x < left || x > right || y < top || y > bottom) return null;
+      const {start, end, minimum, maximum} = candleData;
+      return {time: start + (x - left) / (right - left) * (end - start), price: maximum - (y - top) / (bottom - top) * (maximum - minimum)};
+    }
+
+    function saveDrawingList(list) {
+      drawingsByPair[candleData.symbol] = list;
+      try { localStorage.setItem(drawingKey, JSON.stringify(drawingsByPair)); }
+      catch { drawingStatus.textContent += ' Kresby zůstanou jen do zavření stránky.'; }
+      repaintCandles();
+    }
+
+    candleCanvas.addEventListener('pointermove', event => {
+      cursorPoint = chartPoint(event);
+      if (cursorPoint) {
+        const {rows, seconds, currency} = candleData;
+        const row = rows.find(candle => candle[0] <= cursorPoint.time && cursorPoint.time < candle[0] + seconds);
+        if (row) {
+          const [time, low, high, open, close] = row;
+          candleInfo.textContent = chartText.format(time * 1000) + ' · Otevření ' + formatCena.format(open) +
+            ' · Maximum ' + formatCena.format(high) + ' · Minimum ' + formatCena.format(low) +
+            ' · Zavření ' + formatCena.format(close) + ' ' + currency;
+        } else candleInfo.textContent = 'V tomto intervalu nejsou údaje.';
+      }
+      repaintCandles();
+    });
+    candleCanvas.addEventListener('pointerleave', () => { cursorPoint = null; repaintCandles(); });
+    candleCanvas.addEventListener('click', event => {
+      const point = chartPoint(event);
+      const kind = drawingTool.value;
+      if (!point || kind === 'inspect') return;
+      if (kind === 'trend' && !firstPoint) {
+        firstPoint = point;
+        drawingStatus.textContent = 'Vyber druhý bod trendové čáry.';
+        repaintCandles();
+        return;
+      }
+      const drawing = kind === 'level' ? {kind, a: point} : {kind, a: firstPoint, b: point};
+      firstPoint = null;
+      drawingStatus.textContent = kind === 'level' ? 'Vodorovná hladina přidána.' : 'Trendová čára přidána.';
+      saveDrawingList([...activeDrawings().slice(-99), drawing]);
+    });
+    undoLine.addEventListener('click', () => {
+      if (firstPoint) {
+        firstPoint = null;
+        drawingStatus.textContent = 'Rozkreslená čára zrušena.';
+        repaintCandles();
+      } else if (candleData) {
+        drawingStatus.textContent = 'Poslední kresba odebrána.';
+        saveDrawingList(activeDrawings().slice(0, -1));
+      }
+    });
+    drawingTool.addEventListener('change', () => { firstPoint = null; drawingStatus.textContent = ''; repaintCandles(); });
+
+    async function loadCandles() {
+      const request = ++candleRequest;
+      const symbol = demoSymbol();
+      const seconds = Number(candleInterval.value);
+      if (candleData?.symbol !== symbol || candleData?.seconds !== seconds) {
+        candleData = null;
+        firstPoint = null;
+        cursorPoint = null;
+        drawingStatus.textContent = '';
+        repaintCandles();
+        candleStatus.textContent = 'Načítám svíčky pro ' + symbol + '…';
+      }
+      const end = Math.floor(Date.now() / (seconds * 1000)) * seconds;
+      const start = end - 64 * seconds;
+      const url = new URL('https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/candles');
+      url.search = new URLSearchParams({granularity: seconds, start: new Date(start * 1000).toISOString(), end: new Date(end * 1000).toISOString()});
+      try {
+        const response = await fetch(url, {signal: AbortSignal.timeout(12000)});
+        if (!response.ok) throw new Error('Zdroj je nedostupný');
+        const data = await response.json();
+        if (request !== candleRequest || symbol !== demoSymbol()) return;
+        const rows = data.filter(row => Array.isArray(row) && row.length >= 5 && row.slice(0, 5).every(Number.isFinite) && row[0] >= start && row[0] < end && row[1] > 0 && row[2] >= row[1]);
+        if (!rows.length) throw new Error('Chybějí svíčky');
+        rows.sort((a, b) => a[0] - b[0]);
+        const low = Math.min(...rows.map(row => row[1]));
+        const high = Math.max(...rows.map(row => row[2]));
+        const pad = Math.max((high - low) * .06, high * .0001);
+        candleData = {rows, symbol, seconds, start, end, minimum: low - pad, maximum: high + pad,
+          currency: demo.position?.currency || dvojice.get(symbol) || symbol.split('-').at(-1)};
+        candleStatus.textContent = symbol + ' · ' + rows.length + ' uzavřených svíček · modrá růst, červená pokles · časy Praha';
+      } catch {
+        if (request !== candleRequest) return;
+        candleStatus.textContent = candleData ? 'Obnova se nezdařila. Zobrazuji naposledy načtené svíčky.' : 'Svíčky pro ' + symbol + ' se nepodařilo načíst.';
+      }
+      repaintCandles();
+    }
+    candleInterval.addEventListener('change', loadCandles);
+    trh.addEventListener('change', () => { if (!demo.position) loadCandles(); });
+    demoForm.addEventListener('demo-position-change', () => { if (candleData?.symbol !== demoSymbol()) loadCandles(); });
+    setInterval(() => { if (!document.hidden) loadCandles(); }, 300000);
+    loadCandles();
   </script>
 </body>
 </html>
