@@ -176,6 +176,14 @@
     .chart-tools button { margin: 0; }
     #demo-svicky { max-width: none; cursor: crosshair; touch-action: manipulation; }
     #svice-info { min-height: 3em; font-variant-numeric: tabular-nums; }
+    .settings-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+    .settings-blocks fieldset { min-width: 0; margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+    .settings-blocks legend { padding-inline: 6px; color: var(--accent); font-weight: 750; }
+    .settings-blocks label + label { margin-top: 12px; }
+    .settings-blocks small { display: block; margin-top: 6px; color: var(--muted); }
+    .settings-blocks input[type="checkbox"] { display: inline-block; width: auto; margin: 0 6px 0 0; accent-color: var(--accent); }
+    .secondary-button { border-color: #4e7393; background: transparent; color: var(--accent); }
+    .secondary-button:hover:not(:disabled) { background: #203d5b; }
   </style>
 </head>
 <body>
@@ -196,6 +204,7 @@
         <a class="market-link" href="#sledovani">Sledování trhu · 24 h</a>
         <a href="#demo-obchod">Simulátor se skutečnými cenami</a>
         <a href="#upozorneni">Tržní upozornění</a>
+        <a href="#nastaveni">Nastavení aplikace</a>
         <a href="#trhy-cfd">Trhy CFD</a>
         <a href="#komodity">Komoditní CFD</a>
         <a href="#pozice">Pozice</a>
@@ -209,6 +218,36 @@
         <h1>Simulace CFD obchodu</h1>
         <p>Zadej parametry obchodu a porovnej marži s výsledkem pozice.</p>
       </header>
+
+      <section id="nastaveni" aria-labelledby="nastaveni-nadpis">
+        <h2 id="nastaveni-nadpis">Nastavení aplikace</h2>
+        <div class="settings-blocks">
+          <fieldset>
+            <legend>Obnova tržních dat</legend>
+            <label>Interval obnovy na otevřené stránce
+              <select id="nastaveni-obnova">
+                <option value="standard">Standardní</option>
+                <option value="pomaly">Úsporný</option>
+                <option value="rucni">Ručně</option>
+              </select>
+            </label>
+            <small id="popis-obnovy"></small>
+            <button class="secondary-button" id="obnovit-vse" type="button">Obnovit tržní data</button>
+          </fieldset>
+          <fieldset>
+            <legend>Uložení v prohlížeči</legend>
+            <label><input type="checkbox" id="nastaveni-pamatovat" checked> Pamatovat si hodnoty kalkulačky a formuláře demo obchodu</label>
+            <small>Vybraný trh, interval svíček a kreslicí nástroj se ukládají v tomto prohlížeči.</small>
+            <button class="secondary-button" id="vychozi-nastaveni" type="button">Obnovit výchozí nastavení</button>
+          </fieldset>
+          <fieldset>
+            <legend>E-mailová upozornění</legend>
+            <a href="#upozorneni">Podmínky odesílání a historie kontrol</a>
+            <small>Příjemce a účet odesílatele se spravují v GitHubu. Odesílání běží nezávisle na nastavení prohlížeče.</small>
+          </fieldset>
+        </div>
+        <p id="stav-nastaveni" role="status"></p>
+      </section>
 
       <section id="pozice" aria-labelledby="nadpis-pozice">
         <h2 id="nadpis-pozice">Parametry pozice</h2>
@@ -284,7 +323,7 @@
         </div>
         <p id="stav-paru" role="status">Načítám obchodní páry…</p>
         <p>Zdroj <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-all-known-trading-pairs">Coinbase Exchange</a>. Další druhy CFD najdeš v <a href="#trhy-cfd">přehledu trhů CFD</a>.</p>
-        <p>Modře hodinová zavírací cena, oranžově průměr posledních 6 zavíracích cen. Obnova každou minutu při otevřené stránce.</p>
+        <p>Modře hodinová zavírací cena, oranžově průměr posledních 6 zavíracích cen. Interval obnovy změníš v <a href="#nastaveni">nastavení aplikace</a>.</p>
         <p id="stav-trhu" role="status">Načítám data…</p>
         <canvas id="trzni-graf" width="650" height="210" role="img" aria-label="Porovnání hodinové ceny s šestihodinovým průměrem"></canvas>
         <p id="trzni-signal"></p>
@@ -330,7 +369,11 @@
         <h2 id="nadpis-upozorneni">Tržní upozornění</h2>
         <p>Každou hodinu se na pozadí kontrolují uzavřené hodinové svíčky BTC/USD a ETH/USD z Coinbase Exchange. Kontrola běží i při zavřené stránce.</p>
         <p>Při překřížení šestihodinového průměru obsahuje upozornění směr průrazu, čas, poslední cenu a hodnotu průměru. Výsledek slouží k posouzení modelového scénáře v simulátoru. Podkladová data jsou spotové ceny.</p>
-        <p>E-mail se odesílá při novém průrazu, pokud správce nastavil odesílatele a příjemce. <a href="https://github.com/w5b52zmnjb-hash/Obchodov-n--termixx69/actions/workflows/trzni-upozorneni.yml">Historie hodinových kontrol</a></p>
+        <p>E-mail se odesílá při novém průrazu. Pro ověření doručení otevři historii kontrol, vyber <strong>Run workflow</strong> a zaškrtni testovací e-mail. Případné chyby najdeš v oznámeních běhu.</p>
+        <ul>
+          <li><a href="https://github.com/w5b52zmnjb-hash/Obchodov-n--termixx69/actions/workflows/trzni-upozorneni.yml">Historie kontrol a ruční test e-mailu</a></li>
+          <li><a href="https://github.com/w5b52zmnjb-hash/Obchodov-n--termixx69/settings/secrets/actions">Nastavení odesílatele a příjemce</a></li>
+        </ul>
         <a href="#sledovani">Otevřít graf trhu</a>
       </section>
 
@@ -399,6 +442,77 @@
     </main>
   </div>
 
+  <script>
+    const nastaveniKlic = 'cfd-nastaveni-v1';
+    const obnovaVolba = document.querySelector('#nastaveni-obnova');
+    const pamatovatVolba = document.querySelector('#nastaveni-pamatovat');
+    const stavNastaveni = document.querySelector('#stav-nastaveni');
+    const ovladaceGrafu = ['interval-svicek', 'kreslici-nastroj'].map(id => document.getElementById(id));
+    const formulareNastaveni = ['simulace', 'demo-formular'].map(id => document.getElementById(id));
+    const poleNastaveni = form => Array.from(form.elements).filter(pole => pole.name && (pole.matches('select') || pole.matches('input[type="number"]')));
+    const casyObnovy = {standard: [60, 15, 300], pomaly: [300, 60, 600], rucni: null};
+    let nastaveni = {};
+    try {
+      const ulozene = JSON.parse(localStorage.getItem(nastaveniKlic));
+      if (ulozene && typeof ulozene === 'object' && !Array.isArray(ulozene)) nastaveni = ulozene;
+    } catch { /* Aplikaci lze používat bez místního úložiště. */ }
+
+    function ulozitNastaveni() {
+      try {
+        localStorage.setItem(nastaveniKlic, JSON.stringify(nastaveni));
+        stavNastaveni.textContent = 'Nastavení je uložené v tomto prohlížeči.';
+      } catch {
+        stavNastaveni.textContent = 'Prohlížeč neumožnil uložit nastavení. Změny platí na této stránce.';
+      }
+    }
+
+    function vybratMoznost(select, hodnota) {
+      if (Array.from(select.options).some(option => option.value === hodnota)) select.value = hodnota;
+    }
+
+    vybratMoznost(obnovaVolba, nastaveni.obnova);
+    pamatovatVolba.checked = nastaveni.pamatovat !== false;
+    for (const select of ovladaceGrafu) {
+      vybratMoznost(select, nastaveni[select.id]);
+      select.addEventListener('change', () => {
+        nastaveni[select.id] = select.value;
+        ulozitNastaveni();
+      });
+    }
+
+    function ulozitParametry(form) {
+      const predchozi = nastaveni[form.id] || {};
+      nastaveni[form.id] = Object.fromEntries(poleNastaveni(form).map(pole => [
+        pole.name, pole.validity.valid ? pole.value : predchozi[pole.name]
+      ]));
+      ulozitNastaveni();
+    }
+
+    for (const form of formulareNastaveni) {
+      if (pamatovatVolba.checked) {
+        for (const pole of poleNastaveni(form)) {
+          const ulozenaHodnota = nastaveni[form.id]?.[pole.name];
+          if (typeof ulozenaHodnota !== 'string') continue;
+          const puvodniHodnota = pole.value;
+          pole.value = ulozenaHodnota;
+          if (!pole.value || !pole.validity.valid) pole.value = puvodniHodnota;
+        }
+      }
+      for (const udalost of ['change', 'submit']) {
+        form.addEventListener(udalost, () => {
+          if (pamatovatVolba.checked) ulozitParametry(form);
+        });
+      }
+    }
+    pamatovatVolba.addEventListener('change', () => {
+      nastaveni.pamatovat = pamatovatVolba.checked;
+      for (const form of formulareNastaveni) {
+        if (pamatovatVolba.checked) ulozitParametry(form);
+        else delete nastaveni[form.id];
+      }
+      ulozitNastaveni();
+    });
+  </script>
   <script>
     const formular = document.querySelector("#simulace");
     const chyba = document.querySelector("#chyba");
@@ -523,6 +637,8 @@
     const stavParu = document.querySelector('#stav-paru');
     const aplikacniMeny = new Set(Array.from(formular.elements.mena.options, option => option.value));
     const formatCena = new Intl.NumberFormat('cs-CZ', {maximumSignificantDigits: 10});
+    let trhZmenen = false;
+    vybratMoznost(trh, nastaveni.trh);
 
     function zobrazitPary() {
       const vybrany = trh.value;
@@ -547,6 +663,11 @@
         for (const produkt of aktivni) dvojice.set(produkt.id, produkt.quote_currency);
         if (!dvojice.has(vybrany) && menaVybraneho) dvojice.set(vybrany, menaVybraneho);
         zobrazitPary();
+        if (!trhZmenen && dvojice.has(nastaveni.trh) && trh.value !== nastaveni.trh) {
+          const ulozenyTrh = nastaveni.trh;
+          vybratMoznost(trh, ulozenyTrh);
+          trh.dispatchEvent(new Event('change'));
+        }
       } catch {
         stavParu.textContent = 'Úplný seznam se nepodařilo načíst. K dispozici jsou už načtené páry.';
       }
@@ -630,6 +751,9 @@
     }
 
     trh.addEventListener('change', () => {
+      trhZmenen = true;
+      nastaveni.trh = trh.value;
+      ulozitNastaveni();
       prenosCen.disabled = true;
       stavTrhu.textContent = 'Načítám data…';
       signalTrhu.textContent = '';
@@ -645,8 +769,6 @@
       formular.requestSubmit();
       location.hash = 'pozice';
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) obnovitTrh(); });
-    setInterval(() => { if (!document.hidden) obnovitTrh(); }, 60000);
     obnovitTrh();
   </script>
   <script>
@@ -818,8 +940,6 @@
       }).then(refreshDemo);
     });
     trh.addEventListener('change', () => { if (!demo.position) refreshDemo(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDemo(); });
-    setInterval(() => { if (!document.hidden) refreshDemo(); }, 15000);
     drawDemo();
     refreshDemo();
   </script>
@@ -1016,8 +1136,61 @@
     candleInterval.addEventListener('change', loadCandles);
     trh.addEventListener('change', () => { if (!demo.position) loadCandles(); });
     demoForm.addEventListener('demo-position-change', () => { if (candleData?.symbol !== demoSymbol()) loadCandles(); });
-    setInterval(() => { if (!document.hidden) loadCandles(); }, 300000);
     loadCandles();
+
+    const obnovovace = [obnovitTrh, refreshDemo, loadCandles];
+    let casovace = [];
+    const znovuNacist = () => Promise.allSettled(obnovovace.map(obnovit => obnovit()));
+
+    function nastavitObnovu() {
+      casovace.forEach(clearInterval);
+      const casy = casyObnovy[obnovaVolba.value];
+      const popis = document.querySelector('#popis-obnovy');
+      popis.textContent = casy
+        ? `Přehled trhu po ${casy[0] / 60} min, demo kotace po ${casy[1]} s, svíčky po ${casy[2] / 60} min.`
+        : 'Tržní data obnovíš tlačítkem nebo výběrem dalšího trhu či intervalu.';
+      casovace = casy ? obnovovace.map((obnovit, index) => setInterval(() => {
+        if (!document.hidden) obnovit();
+      }, casy[index] * 1000)) : [];
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && casyObnovy[obnovaVolba.value]) znovuNacist();
+    });
+    obnovaVolba.addEventListener('change', () => {
+      nastaveni.obnova = obnovaVolba.value;
+      nastavitObnovu();
+      ulozitNastaveni();
+    });
+    document.querySelector('#obnovit-vse').addEventListener('click', async event => {
+      const tlacitko = event.currentTarget;
+      tlacitko.disabled = true;
+      stavNastaveni.textContent = 'Obnovuji tržní data…';
+      await znovuNacist();
+      stavNastaveni.textContent = 'Hotovo. Stav načtení najdeš u jednotlivých grafů a kotací.';
+      tlacitko.disabled = false;
+    });
+    document.querySelector('#vychozi-nastaveni').addEventListener('click', () => {
+      if (!confirm('Vrátit výchozí nastavení grafů a hodnoty obou formulářů?')) return;
+      nastaveni = {};
+      obnovaVolba.value = 'standard';
+      pamatovatVolba.checked = true;
+      formulareNastaveni.forEach(form => form.reset());
+      candleInterval.value = '3600';
+      drawingTool.value = 'inspect';
+      drawingTool.dispatchEvent(new Event('change'));
+      if (!dvojice.has('BTC-USD')) dvojice.set('BTC-USD', 'USD');
+      if (!Array.from(trh.options).some(option => option.value === 'BTC-USD')) trh.add(new Option('BTC-USD', 'BTC-USD'));
+      filtrSledovani.value = '';
+      trh.value = 'BTC-USD';
+      zobrazitPary();
+      trh.dispatchEvent(new Event('change'));
+      if (demo.position) loadCandles();
+      vypocitat();
+      nastavitObnovu();
+      ulozitNastaveni();
+    });
+    nastavitObnovu();
   </script>
 </body>
 </html>
