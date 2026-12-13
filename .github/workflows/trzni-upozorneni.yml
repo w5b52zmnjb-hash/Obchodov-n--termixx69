@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      test_email:
+        description: Odeslat testovací e-mail bez obchodního signálu
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['.github/workflows/trzni-upozorneni.yml']
@@ -14,6 +19,7 @@ jobs:
     timeout-minutes: 4
     env:
       EVENT: ${{ github.event_name }}
+      TEST_EMAIL: ${{ inputs.test_email }}
       SMTP_USER: ${{ secrets.CFD_SMTP_USER }}
       SMTP_PASSWORD: ${{ secrets.CFD_SMTP_PASSWORD }}
       MAIL_TO: ${{ secrets.CFD_MAIL_TO }}
@@ -33,6 +39,43 @@ jobs:
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
           from zoneinfo import ZoneInfo
+
+          def mail_settings():
+              required = {
+                  'SMTP_USER': 'CFD_SMTP_USER',
+                  'SMTP_PASSWORD': 'CFD_SMTP_PASSWORD',
+                  'MAIL_TO': 'CFD_MAIL_TO',
+              }
+              values = {key: os.getenv(key, '').strip() for key in required}
+              missing = [name for key, name in required.items() if not values[key]]
+              if missing:
+                  print('::warning::E-mail není aktivní. Doplň v GitHub Secrets: ' + ', '.join(missing))
+                  return None
+              return values
+
+          def send_email(settings, subject, body):
+              message = EmailMessage()
+              message['From'] = settings['SMTP_USER']
+              message['To'] = settings['MAIL_TO']
+              message['Subject'] = subject
+              message.set_content(body)
+              try:
+                  with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=25, context=ssl.create_default_context()) as smtp:
+                      smtp.login(settings['SMTP_USER'], settings['SMTP_PASSWORD'])
+                      smtp.send_message(message)
+              except smtplib.SMTPAuthenticationError:
+                  raise SystemExit('Gmail odmítl přihlášení. Zkontroluj účet odesílatele a platnost hesla aplikace.') from None
+              except (OSError, smtplib.SMTPException) as error:
+                  raise SystemExit('Odeslání e-mailu selhalo: ' + type(error).__name__) from None
+              print('Zpráva předána SMTP serveru. Doručení ověř v cílové schránce.')
+
+          if os.environ['EVENT'] == 'workflow_dispatch' and os.getenv('TEST_EMAIL') == 'true':
+              settings = mail_settings()
+              if settings is None:
+                  raise SystemExit('Testovací e-mail nelze odeslat.')
+              send_email(settings, 'Simulátor CFD – test e-mailu',
+                         'Test doručení tržních upozornění ze Simulátoru CFD.')
+              raise SystemExit(0)
 
           def signal(closes):
               before = closes[-2] - mean(closes[:6])
@@ -78,27 +121,16 @@ jobs:
           if os.environ['EVENT'] != 'schedule':
               print('Testovací běh bez odeslání e-mailu.')
               raise SystemExit(0)
-          user, password, recipient = (os.getenv(k, '').strip() for k in ('SMTP_USER', 'SMTP_PASSWORD', 'MAIL_TO'))
-          if not all((user, password, recipient)):
-              print('::warning::E-mail není aktivní. Chybí nastavení SMTP v GitHub Secrets.')
+          settings = mail_settings()
+          if settings is None:
               raise SystemExit(0)
           if not alerts:
               print('Bez signálu. E-mail se neposílá.')
               raise SystemExit(0)
 
           time_label = datetime.fromtimestamp(end, ZoneInfo('Europe/Prague')).strftime('%d.%m.%Y %H:%M %Z')
-          message = EmailMessage()
-          message['From'] = user
-          message['To'] = recipient
-          message['Subject'] = f'Tržní upozornění · {time_label}'
-          message.set_content('Uzavření hodinové svíčky: ' + time_label + '\n\n' + '\n'.join(alerts) +
+          send_email(settings, f'Tržní upozornění · {time_label}',
+                     'Uzavření hodinové svíčky: ' + time_label + '\n\n' + '\n'.join(alerts) +
                               '\n\nZdroj: Coinbase Exchange, spotové ceny. Výukové signály se mohou lišit od kotací a podmínek CFD brokera.' +
                               '\nhttps://w5b52zmnjb-hash.github.io/Obchodov-n--termixx69/#upozorneni')
-          try:
-              with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=25, context=ssl.create_default_context()) as smtp:
-                  smtp.login(user, password)
-                  smtp.send_message(message)
-          except (OSError, smtplib.SMTPException) as error:
-              raise SystemExit('Odeslání e-mailu selhalo: ' + type(error).__name__) from None
-          print('Upozornění předáno SMTP serveru.')
           PY
