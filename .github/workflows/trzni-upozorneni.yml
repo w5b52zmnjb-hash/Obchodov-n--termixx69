@@ -1,44 +1,23 @@
-name: Tržní upozornění
+name: Test e-mailu CFD
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
-    inputs:
-      test_email:
-        description: Odeslat testovací e-mail bez obchodního signálu
-        type: boolean
-        default: false
-  push:
-    branches: [main]
-    paths: ['.github/workflows/trzni-upozorneni.yml']
 permissions: {}
-concurrency: trzni-upozorneni
 jobs:
-  monitor:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 3
     env:
-      EVENT: ${{ github.event_name }}
-      TEST_EMAIL: ${{ inputs.test_email }}
       SMTP_USER: ${{ secrets.CFD_SMTP_USER }}
       SMTP_PASSWORD: ${{ secrets.CFD_SMTP_PASSWORD }}
       MAIL_TO: ${{ secrets.CFD_MAIL_TO }}
     steps:
-      - name: Vyhodnotit uzavřené hodinové svíčky
+      - name: Ověřit doručení testovací zprávy
         run: |
           python3 - <<'PY'
-          import json
-          import math
           import os
           import smtplib
           import ssl
-          import time
-          from datetime import datetime, timezone
           from email.message import EmailMessage
-          from statistics import mean
-          from urllib.parse import urlencode
-          from urllib.request import Request, urlopen
-          from zoneinfo import ZoneInfo
 
           def mail_settings():
               required = {
@@ -69,68 +48,9 @@ jobs:
                   raise SystemExit('Odeslání e-mailu selhalo: ' + type(error).__name__) from None
               print('Zpráva předána SMTP serveru. Doručení ověř v cílové schránce.')
 
-          if os.environ['EVENT'] == 'workflow_dispatch' and os.getenv('TEST_EMAIL') == 'true':
-              settings = mail_settings()
-              if settings is None:
-                  raise SystemExit('Testovací e-mail nelze odeslat.')
-              send_email(settings, 'Simulátor CFD – test e-mailu',
-                         'Test doručení tržních upozornění ze Simulátoru CFD.')
-              raise SystemExit(0)
-
-          def signal(closes):
-              before = closes[-2] - mean(closes[:6])
-              after = closes[-1] - mean(closes[1:])
-              if before <= 0 < after:
-                  return 'průraz nad šestihodinový průměr'
-              if before >= 0 > after:
-                  return 'průraz pod šestihodinový průměr'
-              return None
-
-          assert signal([10] * 6 + [11]) == 'průraz nad šestihodinový průměr'
-          assert signal([10] * 6 + [9]) == 'průraz pod šestihodinový průměr'
-          assert signal([10] * 7) is None
-          print('Ověřeny tři větve vyhodnocení signálu.')
-
-          hour = 3600
-          end = int(time.time()) // hour * hour
-          start = end - 7 * hour
-          query = urlencode(dict(granularity=hour,
-                                 start=datetime.fromtimestamp(start, timezone.utc).isoformat(),
-                                 end=datetime.fromtimestamp(end, timezone.utc).isoformat()))
-          alerts = []
-          loaded = 0
-          for symbol in ('BTC-USD', 'ETH-USD'):
-              url = f'https://api.exchange.coinbase.com/products/{symbol}/candles?{query}'
-              try:
-                  request = Request(url, headers={'User-Agent': 'CFD market monitor'})
-                  with urlopen(request, timeout=20) as reply:
-                      candles = {row[0]: row[4] for row in json.load(reply)}
-                  closes = [candles[t] for t in range(start, end, hour)]
-                  if not all(math.isfinite(price) and price > 0 for price in closes):
-                      raise ValueError('Neplatné ceny')
-              except (OSError, ValueError, KeyError, TypeError, IndexError):
-                  print(f'::warning::Chybějí platné údaje pro {symbol}.')
-                  continue
-              loaded += 1
-              cross = signal(closes)
-              print(f'{symbol}: {cross or "bez nového průrazu"}')
-              if cross:
-                  alerts.append(f'{symbol}: {cross}. Uzavření {closes[-1]:.2f} USD; průměr {mean(closes[1:]):.2f} USD. Předchozí uzavření {closes[-2]:.2f} USD; tehdejší průměr {mean(closes[:6]):.2f} USD.')
-          if not loaded:
-              raise SystemExit('Zdroj neposkytl úplné údaje pro žádný instrument.')
-          if os.environ['EVENT'] != 'schedule':
-              print('Testovací běh bez odeslání e-mailu.')
-              raise SystemExit(0)
           settings = mail_settings()
           if settings is None:
-              raise SystemExit(0)
-          if not alerts:
-              print('Bez signálu. E-mail se neposílá.')
-              raise SystemExit(0)
-
-          time_label = datetime.fromtimestamp(end, ZoneInfo('Europe/Prague')).strftime('%d.%m.%Y %H:%M %Z')
-          send_email(settings, f'Tržní upozornění · {time_label}',
-                     'Uzavření hodinové svíčky: ' + time_label + '\n\n' + '\n'.join(alerts) +
-                              '\n\nZdroj: Coinbase Exchange, spotové ceny. Výukové signály se mohou lišit od kotací a podmínek CFD brokera.' +
-                              '\nhttps://w5b52zmnjb-hash.github.io/Obchodov-n--termixx69/#upozorneni')
+              raise SystemExit('Testovací e-mail nelze odeslat.')
+          send_email(settings, 'Simulátor CFD – test e-mailu',
+                     'Test doručení ze Simulátoru CFD.')
           PY
