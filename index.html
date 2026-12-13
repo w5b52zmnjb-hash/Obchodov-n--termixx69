@@ -105,8 +105,8 @@
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .fields, dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     label { display: block; color: var(--muted); font-size: .9rem; font-weight: 600; }
-    input, select, button { font: inherit; border-radius: 9px; padding: 10px 12px; }
-    input, select {
+    input, select, textarea, button { font: inherit; border-radius: 9px; padding: 10px 12px; }
+    input, select, textarea {
       display: block;
       width: 100%;
       min-width: 0;
@@ -163,10 +163,6 @@
       .fields { grid-template-columns: minmax(0, 1fr); }
       dl > div { padding: 9px; }
     }
-      #seznam-komodit { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 9px; }
-    #seznam-komodit li { min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--field); overflow-wrap: anywhere; }
-    #seznam-komodit a, #seznam-komodit small { display: block; }
-    #hledat-komodity { max-width: 440px; }
       .cfd-kategorie { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
     .cfd-kategorie li { background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
     .cfd-kategorie a { display: block; font-weight: 750; }
@@ -184,6 +180,17 @@
     .settings-blocks input[type="checkbox"] { display: inline-block; width: auto; margin: 0 6px 0 0; accent-color: var(--accent); }
     .secondary-button { border-color: #4e7393; background: transparent; color: var(--accent); }
     .secondary-button:hover:not(:disabled) { background: #203d5b; }
+    .hero-links, .action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .action-row input[type="checkbox"] { display: inline; width: auto; margin: 0 4px 0 0; accent-color: var(--accent); }
+    #vysledek dl + dl { margin-top: 14px; }
+    .hero-links { margin-top: 16px; }
+    .hero-links a { padding: 8px 12px; background: var(--field); border: 1px solid var(--border); border-radius: 9px; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    .journal { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+    .journal :is(th, td) { padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .risk-fields { margin-top: 16px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .risk-fields summary { cursor: pointer; color: var(--accent); }
+    .risk-fields .fields { margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -201,8 +208,9 @@
           <p>Jak číst graf a zadat scénář do simulátoru.</p>
           <a href="#grafy">Otevřít průvodce grafy</a>
         </details>
-        <a class="market-link" href="#sledovani">Sledování trhu · 24 h</a>
-        <a href="#demo-obchod">Simulátor se skutečnými cenami</a>
+        <a class="market-link" href="#sledovani">Cvičný přehled · 24 h</a>
+        <a href="#demo-obchod">Svíčkový graf a demo</a>
+        <a href="#denik">Obchodní deník</a>
         <a href="#upozorneni">Tržní upozornění</a>
         <a href="#nastaveni">Nastavení aplikace</a>
         <a href="#trhy-cfd">Trhy CFD</a>
@@ -216,7 +224,10 @@
     <main>
       <header class="page-header">
         <h1>Simulace CFD obchodu</h1>
-        <p>Zadej parametry obchodu a porovnej marži s výsledkem pozice.</p>
+        <p>Vyzkoušej dopad páky, nákladů a ztrátového scénáře na cvičných datech nebo si načti vlastní svíčky.</p>
+        <div class="hero-links">
+          <a href="#pozice">Spočítat riziko</a><a href="#demo-obchod">Otevřít graf</a><a href="#trhy">Ekonomický kalendář</a>
+        </div>
       </header>
 
       <section id="nastaveni" aria-labelledby="nastaveni-nadpis">
@@ -243,7 +254,7 @@
           <fieldset>
             <legend>E-mailová upozornění</legend>
             <a href="#upozorneni">Podmínky odesílání a historie kontrol</a>
-            <small>Příjemce a účet odesílatele se spravují v GitHubu. Odesílání běží nezávisle na nastavení prohlížeče.</small>
+            <small>Ruční test e-mailu a nastavení odesílatele jsou dostupné v GitHubu.</small>
           </fieldset>
         </div>
         <p id="stav-nastaveni" role="status"></p>
@@ -295,6 +306,16 @@
             </label>
           </div>
 
+          <details class="risk-fields">
+            <summary>Náklady a plán ztráty</summary>
+            <div class="fields">
+              <label>Spread na jednotku <input name="spread" type="number" min="0" step="any" value="0" required></label>
+              <label>Ostatní náklady za celý obchod <input name="naklady" type="number" min="0" step="any" value="0" required></label>
+              <label>Modelová cena Stop Loss <input name="stop" type="number" min="0.000001" step="any"></label>
+              <label>Rozpočet na ztrátu <input name="limit" type="number" min="0" step="any"></label>
+            </div>
+            <p>Zadej vše ve stejné měně. Spread vyplň, pokud vstupní a výstupní ceny jeho vliv ještě nezahrnují. Ostatní náklady mohou zahrnovat komise a financování.</p>
+          </details>
           <button type="submit">Vypočítat</button>
           <p id="chyba" role="alert"></p>
         </form>
@@ -308,21 +329,32 @@
           <div><dt>Hrubý zisk nebo ztráta</dt><dd id="zisk">—</dd></div>
           <div><dt>Výsledek vůči počáteční marži</dt><dd id="procenta">—</dd></div>
         </dl>
+        <dl>
+          <div><dt>Celkové modelové náklady</dt><dd id="model-naklady">—</dd></div>
+          <div><dt>Výsledek po nákladech</dt><dd id="model-cisty">—</dd></div>
+          <div><dt>Modelová ztráta na Stop Loss</dt><dd id="model-ztrata">—</dd></div>
+          <div><dt>Množství podle rozpočtu</dt><dd id="model-mnozstvi">—</dd></div>
+        </dl>
+        <p id="model-stav" role="status"></p>
       </section>
 
 
       <section id="sledovani" aria-labelledby="sledovani-nadpis">
-        <h2 id="sledovani-nadpis">Sledování trhu · 24 hodin</h2>
+        <h2 id="sledovani-nadpis">Cvičný přehled · 24 hodin</h2>
         <div class="fields">
           <label>Vyhledat pár
             <input type="search" id="filtr-sledovani" placeholder="Například SOL, ETH nebo EUR" autocomplete="off">
           </label>
-          <label>Podkladový trh (spot)
-            <select id="sledovany-trh"><option>BTC-USD</option><option>ETH-USD</option></select>
+          <label>Cvičný instrument
+            <select id="sledovany-trh"><option>BTC-USD</option><option>ETH-USD</option><option>EUR-USD</option><option>GOLD-USD</option><option>OIL-USD</option><option>INDEX-USD</option></select>
           </label>
         </div>
         <p id="stav-paru" role="status">Načítám obchodní páry…</p>
-        <p>Zdroj <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-all-known-trading-pairs">Coinbase Exchange</a>. Další druhy CFD najdeš v <a href="#trhy-cfd">přehledu trhů CFD</a>.</p>
+        <div class="action-row">
+          <button id="oblibeny-trh" class="secondary-button" type="button" aria-pressed="false">Přidat do oblíbených</button>
+          <label><input type="checkbox" id="jen-oblibene"> Jen oblíbené</label>
+        </div>
+        <p>Graf používá syntetické ceny vytvořené simulátorem. Pro skutečné kotace otevři zdroj v <a href="#trhy-cfd">přehledu trhů CFD</a>.</p>
         <p>Modře hodinová zavírací cena, oranžově průměr posledních 6 zavíracích cen. Interval obnovy změníš v <a href="#nastaveni">nastavení aplikace</a>.</p>
         <p id="stav-trhu" role="status">Načítám data…</p>
         <canvas id="trzni-graf" width="650" height="210" role="img" aria-label="Porovnání hodinové ceny s šestihodinovým průměrem"></canvas>
@@ -330,16 +362,29 @@
         <p id="prenos-meny"></p>
         <button id="vlozit-ceny" type="button" disabled>Použít ceny v simulátoru</button>
         <button id="obnovit-trh" type="button">Obnovit data</button>
-        <p>Průraz ceny nad průměr značí modelový scénář nákupu, průraz pod průměr scénář prodeje. Jde o výukové pravidlo. Spotové ceny se mohou lišit od kotací CFD brokera. <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles">Zdroj cen Coinbase Exchange</a></p>
+        <p>Překřížení průměru ukazuje, jak se taková změna projeví v grafu. Pro výpočet skutečné pozice použij parametry z obchodní platformy.</p>
       </section>
 
       <section id="demo-obchod" aria-labelledby="nadpis-demo-obchod">
-        <h2 id="nadpis-demo-obchod">Simulátor se skutečnými cenami</h2>
-        <p>Vyber pár v <a href="#sledovani">Sledování trhu</a>. Obchod používá spotové kotace Coinbase Exchange. Vypořádání, peníze a páka jsou simulované.</p>
+        <h2 id="nadpis-demo-obchod">Svíčkový graf a demo obchody</h2>
+        <p>Demo obchod používá cvičné ceny. Vlastní data můžeš načíst do grafu, pokud k nim máš potřebná práva.</p>
+        <details class="risk-fields">
+          <summary>Načíst vlastní svíčky z CSV</summary>
+          <div class="fields">
+            <label>CSV soubor <input id="csv-svicky" type="file" accept=".csv,text/csv"></label>
+            <label>Měna cen v CSV <select id="csv-mena"><option>USD</option><option>EUR</option><option>CZK</option></select></label>
+          </div>
+          <p>Hlavička <code>time,open,high,low,close</code>. Čas uveď jako ISO 8601 s časovým pásmem, například <code>2026-12-01T09:00:00Z</code>. Použij desetinnou tečku.</p>
+          <label>Nebo vlož obsah CSV <textarea id="csv-text" rows="3" maxlength="2000000" spellcheck="false"></textarea></label>
+          <button class="secondary-button" id="csv-vlozit" type="button">Načíst vložené CSV</button>
+          <button class="secondary-button" id="csv-odebrat" type="button" hidden>Zpět na cvičný graf</button>
+          <p id="csv-stav" role="status"></p>
+        </details>
         <div class="chart-tools">
           <label>Interval svíček <select id="interval-svicek"><option value="300">5 minut</option><option value="900">15 minut</option><option value="3600" selected>1 hodina</option><option value="21600">6 hodin</option><option value="86400">1 den</option></select></label>
           <label>Nástroj kreslení <select id="kreslici-nastroj"><option value="inspect">Čtení grafu</option><option value="trend">Trendová čára</option><option value="level">Vodorovná hladina</option></select></label>
           <button id="zpet-cara" type="button" disabled>Vzít čáru zpět</button>
+          <button id="posun-demo" class="secondary-button" type="button">Posunout cvičení o hodinu</button>
         </div>
         <p id="stav-svicek" role="status">Načítám svíčky…</p>
         <canvas id="demo-svicky" width="1000" height="440" aria-label="Svíčkový graf, modrá pro růst a červená pro pokles" role="img"></canvas>
@@ -365,13 +410,23 @@
         <p>Výpočet zahrnuje rozdíl nákupní a prodejní kotace. Poplatky, financování, skluz a nucené uzavření se nemodelují. Skutečné kotace a marže CFD brokera se mohou lišit.</p>
       </section>
 
+      <section id="denik" aria-labelledby="nadpis-denik">
+        <h2 id="nadpis-denik">Obchodní deník</h2>
+        <p id="denik-stav" role="status">Uložené cvičné obchody se zobrazí zde.</p>
+        <div class="table-wrap" tabindex="0" aria-label="Tabulka cvičných obchodů">
+          <table class="journal">
+            <thead><tr><th scope="col">Uzavření (Praha)</th><th scope="col">Instrument</th><th scope="col">Směr</th><th scope="col">Vstup</th><th scope="col">Výstup</th><th scope="col">Hrubý výsledek</th></tr></thead>
+            <tbody id="denik-radky"></tbody>
+          </table>
+        </div>
+        <button class="secondary-button" type="button" id="denik-export" disabled>Stáhnout deník CSV</button>
+      </section>
+
       <section id="upozorneni" aria-labelledby="nadpis-upozorneni">
         <h2 id="nadpis-upozorneni">Tržní upozornění</h2>
-        <p>Každou hodinu se na pozadí kontrolují uzavřené hodinové svíčky BTC/USD a ETH/USD z Coinbase Exchange. Kontrola běží i při zavřené stránce.</p>
-        <p>Při překřížení šestihodinového průměru obsahuje upozornění směr průrazu, čas, poslední cenu a hodnotu průměru. Výsledek slouží k posouzení modelového scénáře v simulátoru. Podkladová data jsou spotové ceny.</p>
-        <p>E-mail se odesílá při novém průrazu. Pro ověření doručení otevři historii kontrol, vyber <strong>Run workflow</strong> a zaškrtni testovací e-mail. Případné chyby najdeš v oznámeních běhu.</p>
+        <p>Automatické rozesílání tržních cen je pozastavené do ověření práv ke zdroji. Ruční test e-mailu je dostupný v GitHubu. Vyžaduje nastaveného odesílatele, příjemce a heslo aplikace.</p>
         <ul>
-          <li><a href="https://github.com/w5b52zmnjb-hash/Obchodov-n--termixx69/actions/workflows/trzni-upozorneni.yml">Historie kontrol a ruční test e-mailu</a></li>
+          <li><a href="https://github.com/w5b52zmnjb-hash/Obchodov-n--termixx69/actions/workflows/trzni-upozorneni.yml">Spustit test e-mailu v GitHubu</a></li>
           <li><a href="https://github.com/w5b52zmnjb-hash/Obchodov-n--termixx69/settings/secrets/actions">Nastavení odesílatele a příjemce</a></li>
         </ul>
         <a href="#sledovani">Otevřít graf trhu</a>
@@ -379,9 +434,9 @@
 
       <section id="trhy-cfd" aria-labelledby="nadpis-trhy-cfd">
         <h2 id="nadpis-trhy-cfd">Trhy CFD</h2>
-        <p>Vyber kategorii z veřejné nabídky Capital.com EU. Komodity můžeš prohledat tady a další seznamy otevřeš přímo u brokera. Dostupnost instrumentů závisí na zemi a typu účtu.</p>
+        <p>Aktuální nabídku a podmínky otevřeš přímo u brokera. Dostupnost instrumentů závisí na zemi a typu účtu.</p>
         <ul class="cfd-kategorie">
-          <li><a href="#komodity">Komodity</a><p>Vyhledat komoditu přímo v simulátoru.</p></li>
+          <li><a href="#komodity">Komodity</a><p>Přejít k původním katalogům.</p></li>
           <li><a href="https://capital.com/en-eu/markets/forex">Forex</a><p>Měnové páry.</p></li>
           <li><a href="https://capital.com/en-eu/markets/shares">Akcie</a><p>Jednotlivé společnosti.</p></li>
           <li><a href="https://capital.com/en-eu/markets/indices">Indexy</a><p>Akciové indexy.</p></li>
@@ -394,23 +449,23 @@
 
       <section id="komodity" aria-labelledby="nadpis-komodity">
         <h2 id="nadpis-komodity">Komoditní CFD</h2>
-        <p>Katalog vychází z veřejné nabídky Capital.com EU. Dostupnost konkrétního instrumentu závisí na brokerovi a účtu. <a href="https://capital.com/en-eu/markets/commodities">Otevřít zdrojový katalog</a></p>
-        <label>Najít komoditu nebo symbol
-          <input id="hledat-komodity" type="search" placeholder="Například Gold nebo Brent" autocomplete="off">
-        </label>
-        <p id="stav-komodit" role="status">Načítám katalog…</p>
-        <ul id="seznam-komodit"></ul>
+        <p>V aktuálním katalogu ověř konkrétní kontrakt, obchodní hodiny a případnou expiraci.</p>
+        <ul>
+          <li><a href="https://capital.com/en-eu/markets/commodities">Komodity u Capital.com EU</a></li>
+          <li><a href="https://capital.com/en-eu/ways-to-trade/fees-and-charges/cfd-and-ko">Náklady CFD u Capital.com EU</a></li>
+        </ul>
       </section>
 
       <section id="trhy" aria-labelledby="nadpis-trhy">
-        <h2 id="nadpis-trhy">Přehled trhů</h2>
-        <p>Odkazy vedou na průběžně aktualizované zdroje. Hodinové spotové ceny jsou dostupné v panelu Sledování trhu.</p>
+        <h2 id="nadpis-trhy">Přehled trhů a ekonomický kalendář</h2>
         <div class="market-grid">
           <p><strong>Měny.</strong> U EUR/USD sleduj zveřejnění rozhodnutí ECB a Fedu a porovnej spread před událostí a po ní. <a href="https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html">Kalendář ECB</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Kalendář Fedu</a></p>
           <p><strong>Indexy.</strong> Pro scénáře vývoje amerických indexů sleduj inflaci a údaje o zaměstnanosti. <a href="https://www.bls.gov/schedule/">Kalendář BLS</a></p>
+          <p><strong>Evropa.</strong> <a href="https://ec.europa.eu/eurostat/web/main/news/release-calendar">Kalendář zveřejňování Eurostatu</a></p>
           <p><strong>Ropa.</strong> Při simulaci porovnej reakci ceny kolem zveřejnění týdenních zásob. <a href="https://www.eia.gov/petroleum/supply/weekly/schedule.php">Termíny hlášení EIA</a></p>
         </div>
         <p>Při výběru instrumentu k porovnání si u brokera ověř spread, poplatky, velikost kontraktu a požadovanou marži. V simulátoru porovnej příznivý i nepříznivý pohyb ceny.</p>
+        <p><a href="https://www.cnb.cz/cs/dohled-financni-trh/vykon-dohledu/upozorneni-pro-verejnost/Upozorneni-na-rizika-spojena-s-obchodovanim-s-rozdilovymi-smlouvami-CFD/">Upozornění ČNB na rizika CFD</a></p>
       </section>
 
       <section id="grafy" aria-labelledby="nadpis-grafy">
@@ -570,6 +625,35 @@
       ctx.fillText(format.format(horniCena), vpravo, dole + 26, 140);
     }
 
+    function zobrazitPlanRizika(data, vstup, jednotky, smer, hrubyVysledek, penize) {
+      const spread = Number(data.get('spread'));
+      const ostatni = Number(data.get('naklady'));
+      const stop = data.get('stop') === '' ? null : Number(data.get('stop'));
+      const limit = data.get('limit') === '' ? null : Number(data.get('limit'));
+      const naklady = spread * jednotky + ostatni;
+      const cistyVysledek = hrubyVysledek - naklady;
+      const vzdalenost = stop === null ? null : (vstup - stop) * smer;
+      const platnaVzdalenost = vzdalenost !== null && vzdalenost > 0;
+      const ztrataNaJednotku = platnaVzdalenost ? vzdalenost + spread : null;
+      const ztrata = platnaVzdalenost ? ztrataNaJednotku * jednotky + ostatni : null;
+      const mnozstvi = platnaVzdalenost && limit !== null
+        ? Math.floor(Math.max(0, limit - ostatni) / ztrataNaJednotku * 1e6) / 1e6 : null;
+      const hodnoty = [
+        ['model-naklady', naklady, penize],
+        ['model-cisty', cistyVysledek, penize],
+        ['model-ztrata', ztrata, penize],
+        ['model-mnozstvi', mnozstvi, new Intl.NumberFormat('cs-CZ', {maximumFractionDigits: 6})],
+      ];
+      for (const [id, hodnota, format] of hodnoty) {
+        document.getElementById(id).textContent = Number.isFinite(hodnota) ? format.format(hodnota) : '—';
+      }
+      document.querySelector('#model-stav').textContent = stop === null
+        ? 'Pro plán rizika zadej cenu Stop Loss a rozpočet na ztrátu.'
+        : platnaVzdalenost
+          ? 'Výpočet předpokládá provedení na zadané ceně. Při cenové mezeře nebo skluzu může být ztráta vyšší.'
+          : 'Při nákupu musí být Stop Loss pod vstupem, při prodeji nad ním.';
+    }
+
     function vypocitat() {
       const data = new FormData(formular);
       const jednotky = Number(data.get("jednotky"));
@@ -594,6 +678,10 @@
         const canvas = document.querySelector("#scenar-graf");
         canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
         document.querySelector("#scenar-popis").textContent = "";
+        for (const id of ['model-naklady', 'model-cisty', 'model-ztrata', 'model-mnozstvi']) {
+          document.getElementById(id).textContent = '—';
+        }
+        document.querySelector('#model-stav').textContent = '';
         return;
       }
 
@@ -612,6 +700,7 @@
       marze.textContent = penize.format(pocatecniMarze);
       zisk.textContent = penize.format(hrubyVysledek);
       procenta.textContent = podil.format(vysledekVuciMarzi);
+      zobrazitPlanRizika(data, vstup, jednotky, smer, hrubyVysledek, penize);
 
       zisk.classList.toggle("profit", hrubyVysledek > 0);
       zisk.classList.toggle("loss", hrubyVysledek < 0);
@@ -632,51 +721,69 @@
     const prenosCen = document.querySelector('#vlozit-ceny');
     const grafTrhu = document.querySelector('#trzni-graf');
     const kresba = grafTrhu.getContext('2d');
-    const dvojice = new Map([['BTC-USD', 'USD'], ['ETH-USD', 'USD']]);
+    const modeloveCeny = new Map([
+      ['BTC-USD', 48000], ['ETH-USD', 2600], ['EUR-USD', 1.12],
+      ['GOLD-USD', 2200], ['OIL-USD', 78], ['INDEX-USD', 5300],
+    ]);
+    const MAX_POSUN = 720 * 3600000;
+    let posunCviceni = Number.isSafeInteger(nastaveni.posunCviceni) && nastaveni.posunCviceni >= 0
+      ? Math.min(nastaveni.posunCviceni, MAX_POSUN) : 0;
+    const cvicnyCas = () => Date.now() + posunCviceni;
+    const dvojice = new Map(Array.from(modeloveCeny.keys(), symbol => [symbol, 'USD']));
     const filtrSledovani = document.querySelector('#filtr-sledovani');
     const stavParu = document.querySelector('#stav-paru');
     const aplikacniMeny = new Set(Array.from(formular.elements.mena.options, option => option.value));
     const formatCena = new Intl.NumberFormat('cs-CZ', {maximumSignificantDigits: 10});
-    let trhZmenen = false;
+    const oblibene = new Set(Array.isArray(nastaveni.oblibene) ? nastaveni.oblibene.filter(symbol => dvojice.has(symbol)) : []);
+    const oblibenyTrh = document.querySelector('#oblibeny-trh');
+    const jenOblibene = document.querySelector('#jen-oblibene');
     vybratMoznost(trh, nastaveni.trh);
+
+    function cvicnaCena(symbol, cas) {
+      const zaklad = modeloveCeny.get(symbol);
+      if (!zaklad) throw new Error('Chybí cvičný instrument');
+      const faze = Array.from(symbol).reduce((soucet, znak) => soucet + znak.charCodeAt(0), 0);
+      const t = cas / 3600 + faze;
+      return zaklad * (1 + .018 * Math.sin(t * .09) + .009 * Math.cos(t * .31) + .004 * Math.sin(t * 1.9));
+    }
+
+    function cvicneSvice(symbol, start, end, interval) {
+      const rows = [];
+      for (let t = start; t < end; t += interval) {
+        const ceny = Array.from({length: 13}, (_, i) => cvicnaCena(symbol, t + interval * i / 12));
+        rows.push([t, Math.min(...ceny), Math.max(...ceny), ceny[0], ceny.at(-1)]);
+      }
+      return rows;
+    }
 
     function zobrazitPary() {
       const vybrany = trh.value;
       const hledat = filtrSledovani.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const shody = Array.from(dvojice.keys()).filter(symbol => symbol.replace('-', '').includes(hledat)).sort();
-      const nabidka = shody.includes(vybrany) ? shody : [vybrany, ...shody];
-      trh.replaceChildren(...nabidka.map(symbol => new Option(symbol, symbol, false, symbol === vybrany)));
-      stavParu.textContent = 'Nalezeno ' + shody.length + ' z ' + dvojice.size + ' dostupných párů.';
+      const shody = Array.from(dvojice.keys())
+        .filter(symbol => symbol.replace('-', '').includes(hledat) && (!jenOblibene.checked || oblibene.has(symbol)))
+        .sort();
+      const zustat = shody.includes(vybrany) || !shody.length;
+      const nabidka = shody.length ? shody : [vybrany];
+      trh.replaceChildren(...nabidka.map(symbol => new Option(symbol, symbol, false, zustat && symbol === vybrany)));
+      stavParu.textContent = shody.length ? 'Zobrazené instrumenty: ' + shody.length + '.' : 'Filtru neodpovídá žádný instrument. Aktuální výběr zůstává.';
+      const jeOblibeny = oblibene.has(trh.value);
+      oblibenyTrh.textContent = jeOblibeny ? 'Odebrat z oblíbených' : 'Přidat do oblíbených';
+      oblibenyTrh.setAttribute('aria-pressed', String(jeOblibeny));
+      if (trh.value !== vybrany) trh.dispatchEvent(new Event('change'));
     }
 
-    async function nacistPary() {
-      try {
-        const odezva = await fetch('https://api.exchange.coinbase.com/products', {signal: AbortSignal.timeout(12000)});
-        if (!odezva.ok) throw new Error('Seznam párů je nedostupný');
-        const produkty = await odezva.json();
-        const aktivni = produkty.filter(p => p.status === 'online' && !p.trading_disabled &&
-          /^[A-Z0-9]+-[A-Z0-9]+$/.test(p.id) && /^[A-Z0-9]+$/.test(p.quote_currency));
-        if (!aktivni.length) throw new Error('Zdroj nevrátil žádné páry');
-        const vybrany = trh.value;
-        const menaVybraneho = dvojice.get(vybrany);
-        dvojice.clear();
-        for (const produkt of aktivni) dvojice.set(produkt.id, produkt.quote_currency);
-        if (!dvojice.has(vybrany) && menaVybraneho) dvojice.set(vybrany, menaVybraneho);
-        zobrazitPary();
-        if (!trhZmenen && dvojice.has(nastaveni.trh) && trh.value !== nastaveni.trh) {
-          const ulozenyTrh = nastaveni.trh;
-          vybratMoznost(trh, ulozenyTrh);
-          trh.dispatchEvent(new Event('change'));
-        }
-      } catch {
-        stavParu.textContent = 'Úplný seznam se nepodařilo načíst. K dispozici jsou už načtené páry.';
-      }
-    }
     filtrSledovani.addEventListener('input', zobrazitPary);
-    nacistPary();
+    jenOblibene.addEventListener('change', zobrazitPary);
+    oblibenyTrh.addEventListener('click', () => {
+      if (oblibene.has(trh.value)) oblibene.delete(trh.value);
+      else oblibene.add(trh.value);
+      nastaveni.oblibene = [...oblibene];
+      ulozitNastaveni();
+      zobrazitPary();
+    });
+    zobrazitPary();
     const formatCas = new Intl.DateTimeFormat('cs-CZ', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Prague'});
     const formatZmena = new Intl.NumberFormat('cs-CZ', {style:'percent', maximumFractionDigits:2, signDisplay:'exceptZero'});
-    let aktualniPozadavek;
     let cenyScenare;
 
     function vykreslitTrh(ceny, prumery, popisCeny) {
@@ -705,32 +812,21 @@
     }
 
     async function obnovitTrh() {
-      aktualniPozadavek?.abort();
-      const pozadavek = new AbortController();
-      aktualniPozadavek = pozadavek;
       const symbol = trh.value;
       const mena = dvojice.get(symbol);
       const popisCeny = cena => formatCena.format(cena) + " " + mena;
       const hodina = 3600;
-      const konec = Math.floor(Date.now() / 3600000) * hodina;
+      const konec = Math.floor(cvicnyCas() / 3600000) * hodina;
       const zacatek = konec - 29 * hodina;
-      const url = new URL('https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/candles');
-      url.search = new URLSearchParams({granularity:hodina, start:new Date(zacatek * 1000).toISOString(), end:new Date(konec * 1000).toISOString()});
       try {
-        const odpoved = await fetch(url, {signal:AbortSignal.any([pozadavek.signal, AbortSignal.timeout(12000)])});
-        if (!odpoved.ok) throw new Error('Zdroj vrátil chybu');
-        const zaznamy = await odpoved.json();
-        if (pozadavek.signal.aborted) return;
-        const podleHodiny = new Map(zaznamy.map(radek => [radek[0], radek[4]]));
-        const rada = Array.from({length:29}, (_, index) => podleHodiny.get(zacatek + index * hodina));
-        if (!rada.every(cena => Number.isFinite(cena) && cena > 0)) throw new Error('Neúplná data');
+        const rada = cvicneSvice(symbol, zacatek, konec, hodina).map(radek => radek[4]);
         const ceny = rada.slice(5);
         const prumery = ceny.map((_, index) => rada.slice(index, index + 6).reduce((a, b) => a + b, 0) / 6);
         const posledni = ceny.at(-1);
         const predtim = ceny.at(-2) - prumery.at(-2);
         const nyni = posledni - prumery.at(-1);
-        const scenar = predtim <= 0 && nyni > 0 ? 'Modelový signál nákupu' :
-          predtim >= 0 && nyni < 0 ? 'Modelový signál prodeje' : 'Bez nového modelového signálu';
+        const scenar = predtim <= 0 && nyni > 0 ? 'Průraz nad průměr' :
+          predtim >= 0 && nyni < 0 ? 'Průraz pod průměr' : 'Bez nového překřížení';
         stavTrhu.textContent = symbol + ' · poslední uzavření ' + formatCas.format(konec * 1000) + ' (Praha)';
         signalTrhu.textContent = scenar + ' · cena ' + popisCeny(posledni) +
           ' · šestihodinový průměr ' + popisCeny(prumery.at(-1)) +
@@ -741,8 +837,7 @@
         document.querySelector("#prenos-meny").textContent = prenosCen.disabled ?
           "Přenos do simulátoru je dostupný pro ceny v USD, EUR a CZK." : "";
       } catch (chyba) {
-        if (pozadavek.signal.aborted) return;
-        stavTrhu.textContent = symbol + ' · aktuální hodinová data se nepodařilo načíst.';
+        stavTrhu.textContent = symbol + ' · cvičná data se nepodařilo vytvořit.';
         signalTrhu.textContent = '';
       document.querySelector('#prenos-meny').textContent = '';
         prenosCen.disabled = true;
@@ -751,7 +846,7 @@
     }
 
     trh.addEventListener('change', () => {
-      trhZmenen = true;
+      zobrazitPary();
       nastaveni.trh = trh.value;
       ulozitNastaveni();
       prenosCen.disabled = true;
@@ -772,176 +867,149 @@
     obnovitTrh();
   </script>
   <script>
-    const hledaniKomodit = document.querySelector('#hledat-komodity');
-    const stavKomodit = document.querySelector('#stav-komodit');
-    const seznamKomodit = document.querySelector('#seznam-komodit');
-    const souborKomodit = 'https://raw.githubusercontent.com/w5b52zmnjb-hash/Obchodov-n--termixx69/main/komodity.json';
-    const zakladOdkazu = 'https://capital.com/en-eu/markets/commodities/';
-    const casKomodit = new Intl.DateTimeFormat('cs-CZ', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Prague'});
-
-    async function nacistKomodity() {
-      try {
-        const odpoved = await fetch(souborKomodit, {cache:'no-cache', signal:AbortSignal.timeout(12000)});
-        if (!odpoved.ok) throw new Error('Katalog je nedostupný');
-        const data = await odpoved.json();
-        const datum = new Date(data.checkedAt);
-        const kontrola = casKomodit.format(datum);
-        const polozky = data.instruments.filter(polozka => typeof polozka.name === 'string' &&
-          typeof polozka.symbol === 'string' && typeof polozka.url === 'string' && polozka.url.startsWith(zakladOdkazu));
-        if (!polozky.length) throw new Error('Katalog je prázdný');
-        const stare = Date.now() - datum.getTime() > 48 * 3600000;
-        function zobrazit() {
-          const dotaz = hledaniKomodit.value.trim().toLocaleLowerCase('cs');
-          const shody = polozky.filter(polozka => (polozka.name + ' ' + polozka.symbol).toLocaleLowerCase('cs').includes(dotaz));
-          seznamKomodit.replaceChildren(...shody.map(polozka => {
-            const radek = document.createElement('li');
-            const odkaz = document.createElement('a');
-            odkaz.href = polozka.url;
-            odkaz.textContent = polozka.name;
-            const symbol = document.createElement('small');
-            symbol.textContent = polozka.symbol + (polozka.missingSince ? ' · čeká na ověření dostupnosti' : '');
-            radek.append(odkaz, symbol);
-            return radek;
-          }));
-          stavKomodit.textContent = 'Zobrazeno ' + shody.length + ' z ' + polozky.length +
-            ' · poslední úspěšná kontrola ' + kontrola + ' (Praha)' + (stare ? ' · data jsou starší než 48 hodin' : '');
-        }
-        hledaniKomodit.addEventListener('input', zobrazit);
-        zobrazit();
-      } catch (chyba) {
-        stavKomodit.textContent = 'Katalog se nepodařilo načíst. Nabídku můžeš otevřít přímo u zdroje výše.';
-      }
-    }
-    nacistKomodity();
-  </script>
-  <script>
     const demoForm = document.querySelector('#demo-formular');
     const demoOpen = document.querySelector('#demo-otevrit');
     const demoClose = document.querySelector('#demo-zavrit');
     const demoQuote = document.querySelector('#demo-kotace');
     const demoStatus = document.querySelector('#demo-stav');
     const demoKey = 'cfd-demo-v1';
-    let demo = {position: null, last: null};
-    try {
-      const saved = JSON.parse(localStorage.getItem(demoKey));
-      if (saved && typeof saved === 'object') demo = saved;
-    } catch { /* Úložiště může být v prohlížeči vypnuté. */ }
-    let demoBusy = false;
-    let quoteRequest = 0;
-    let lastDemoQuote;
-
-    function demoSymbol() { return demo.position?.symbol || trh.value; }
     const demoFormat = new Intl.NumberFormat('cs-CZ', {maximumFractionDigits: 10});
+    const denikRadky = document.querySelector('#denik-radky');
+    const denikStav = document.querySelector('#denik-stav');
+    const denikExport = document.querySelector('#denik-export');
+    let demo = {position: null, last: null, history: []};
+
+    function readDemo() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(demoKey));
+        if (saved && typeof saved === 'object') {
+          const history = Array.isArray(saved.history) ? saved.history.filter(item =>
+            item && Number.isFinite(item.closedAt) && /^[A-Z0-9-]+$/.test(item.symbol) &&
+            /^[A-Z]{3,8}$/.test(item.currency) && ['long', 'short'].includes(item.side) &&
+            Number.isFinite(item.entry) && Number.isFinite(item.quantity) &&
+            (item.exit === null || Number.isFinite(item.exit)) &&
+            (item.result === null || Number.isFinite(item.result))).slice(0, 200) : [];
+          demo = {position: saved.position || null, last: saved.last || null, history};
+        }
+      } catch { /* Úložiště může být vypnuté. */ }
+    }
+
+    function demoSymbol() { return demo.position?.source === 'synteticky' ? demo.position.symbol : trh.value; }
     function demoMoney(value, currency) { return demoFormat.format(value) + ' ' + currency; }
+
+    function getDemoQuote(symbol) {
+      const modelAt = cvicnyCas();
+      const stred = cvicnaCena(symbol, Math.floor(modelAt / 1000));
+      return {bid: stred * .9998, ask: stred * 1.0002, modelAt};
+    }
+
     function exitPrice(position, quote) { return position.side === 'long' ? quote.bid : quote.ask; }
+
     function grossResult(position, price) {
       return (price - position.entry) * position.quantity * (position.side === 'long' ? 1 : -1);
     }
 
-    function drawDemo() {
+    function drawJournal() {
+      denikRadky.replaceChildren(...demo.history.map(obchod => {
+        const radek = document.createElement('tr');
+        const cena = hodnota => Number.isFinite(hodnota) ? demoMoney(hodnota, obchod.currency) : '—';
+        const sloupce = [formatCas.format(obchod.closedAt), obchod.symbol, obchod.side === 'long' ? 'Nákup' : 'Prodej',
+          cena(obchod.entry), cena(obchod.exit), cena(obchod.result)];
+        for (const hodnota of sloupce) {
+          const bunka = document.createElement('td');
+          bunka.textContent = hodnota;
+          radek.append(bunka);
+        }
+        return radek;
+      }));
+      denikExport.disabled = demo.history.length === 0;
+      denikStav.textContent = demo.history.length
+        ? 'Záznamy v tomto prohlížeči: ' + demo.history.length + '. Uchovává se posledních 200 obchodů.'
+        : 'Deník je prázdný. První záznam přibude po uzavření demo obchodu.';
+    }
+
+    denikExport.addEventListener('click', () => {
+      const sloupce = ['closedAt', 'symbol', 'side', 'currency', 'quantity', 'entry', 'exit', 'result'];
+      const radky = demo.history.map(obchod => sloupce.map(klic => klic === 'closedAt'
+        ? new Date(obchod.closedAt).toISOString() : obchod[klic]).join(','));
+      const url = URL.createObjectURL(new Blob([sloupce.join(',') + '\r\n' + radky.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+      const odkaz = document.createElement('a');
+      odkaz.href = url;
+      odkaz.download = 'cfd-obchodni-denik.csv';
+      odkaz.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    function refreshDemo() {
       const position = demo.position;
-      const quote = lastDemoQuote?.symbol === demoSymbol() ? lastDemoQuote : null;
+      const starsiPozice = position && position.source !== 'synteticky';
+      const symbol = demoSymbol();
+      const quote = getDemoQuote(symbol);
+      const mena = dvojice.get(symbol);
+      const value = position && !starsiPozice ? grossResult(position, exitPrice(position, quote)) : null;
+      demoQuote.textContent = 'Cvičná kotace · ' + symbol + ' · bid ' + demoMoney(quote.bid, mena) +
+        ' · ask ' + demoMoney(quote.ask, mena) + ' · čas modelu ' + formatCas.format(quote.modelAt);
       demoOpen.hidden = Boolean(position);
       demoClose.hidden = !position;
-      demoOpen.disabled = demoBusy || !quote;
-      demoClose.disabled = demoBusy || !quote;
-      for (const field of ['smer', 'mnozstvi', 'paka']) demoForm.elements[field].disabled = demoBusy || Boolean(position);
+      demoClose.textContent = starsiPozice ? 'Ukončit starší demo pozici bez ocenění' : 'Zavřít cvičný obchod';
+      for (const field of ['smer', 'mnozstvi', 'paka']) demoForm.elements[field].disabled = Boolean(position);
       document.querySelector('#demo-vstup').textContent = position ? demoMoney(position.entry, position.currency) : '—';
       document.querySelector('#demo-marze').textContent = position ? demoMoney(position.margin, position.currency) : '—';
       const result = document.querySelector('#demo-pl');
-      const value = position && quote ? grossResult(position, exitPrice(position, quote)) : null;
       result.textContent = value === null ? '—' : demoMoney(value, position.currency);
       result.classList.toggle('profit', value > 0);
       result.classList.toggle('loss', value < 0);
-      document.querySelector('#demo-posledni').textContent = demo.last ?
-        demo.last.symbol + ' · ' + demoMoney(demo.last.result, demo.last.currency) : '—';
+      document.querySelector('#demo-posledni').textContent = demo.last
+        ? demo.last.symbol + ' · ' + (Number.isFinite(demo.last.result) ? demoMoney(demo.last.result, demo.last.currency) : 'bez ocenění') : '—';
     }
 
-    async function getDemoQuote(symbol) {
-      const url = 'https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/ticker';
-      const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(10000)});
-      if (!response.ok) throw new Error('Kotace je nedostupná');
-      const ticker = await response.json();
-      const bid = Number(ticker.bid);
-      const ask = Number(ticker.ask);
-      if (!(Number.isFinite(bid) && Number.isFinite(ask) && bid > 0 && ask >= bid)) throw new Error('Neplatná kotace');
-      return {symbol, bid, ask, receivedAt: Date.now()};
-    }
-
-    function showDemoQuote(quote) {
-      lastDemoQuote = quote;
-      const currency = demo.position?.currency || (dvojice.get(quote.symbol) || quote.symbol.split('-').at(-1));
-      demoQuote.textContent = quote.symbol + ' · bid ' + demoMoney(quote.bid, currency) +
-        ' · ask ' + demoMoney(quote.ask, currency) + ' · načteno ' + formatCas.format(quote.receivedAt) + ' (Praha)';
-    }
-
-    async function refreshDemo() {
-      if (demoBusy) return;
-      const serial = ++quoteRequest;
-      const symbol = demoSymbol();
-      try {
-        const quote = await getDemoQuote(symbol);
-        if (serial !== quoteRequest || symbol !== demoSymbol()) return;
-        showDemoQuote(quote);
-      } catch {
-        if (serial !== quoteRequest) return;
-        lastDemoQuote = null;
-        demoQuote.textContent = symbol + ' · kotace se nepodařilo načíst.';
-      }
-      drawDemo();
-    }
-
-    async function changeDemo(action) {
-      if (demoBusy) return;
-      demoBusy = true;
-      quoteRequest++;
-      demoStatus.textContent = '';
-      drawDemo();
-      try {
-        const symbol = demoSymbol();
-        const quote = await getDemoQuote(symbol);
-        if (symbol !== demoSymbol()) throw new Error('Změnil se pár');
-        action(quote);
-        demoForm.dispatchEvent(new Event('demo-position-change'));
-        showDemoQuote(quote);
-        try { localStorage.setItem(demoKey, JSON.stringify(demo)); }
-        catch { demoStatus.textContent += ' Záznam zůstane jen do zavření stránky.'; }
-      } catch {
-        lastDemoQuote = null;
-        demoQuote.textContent = 'Aktuální kotace není dostupná.';
-        demoStatus.textContent = 'Cvičný obchod se nezměnil. Počkej na novou kotaci a zkus to znovu.';
-      } finally {
-        demoBusy = false;
-        drawDemo();
-      }
+    function ulozitDemo() {
+      try { localStorage.setItem(demoKey, JSON.stringify(demo)); }
+      catch { demoStatus.textContent += ' Záznam zůstane jen do zavření stránky.'; }
+      refreshDemo();
+      drawJournal();
+      demoForm.dispatchEvent(new Event('demo-position-change'));
     }
 
     demoForm.addEventListener('submit', event => {
       event.preventDefault();
       if (demo.position) return;
+      const symbol = demoSymbol();
+      const quote = getDemoQuote(symbol);
       const side = demoForm.elements.smer.value;
       const quantity = demoForm.elements.mnozstvi.valueAsNumber;
       const leverage = demoForm.elements.paka.valueAsNumber;
-      changeDemo(quote => {
-        const currency = dvojice.get(quote.symbol);
-        const entry = side === 'long' ? quote.ask : quote.bid;
-        demo.position = {symbol: quote.symbol, currency, side, quantity, entry, margin: entry * quantity / leverage};
-        demoStatus.textContent = 'Otevřeno: ' + quote.symbol + ' · ' + (side === 'long' ? 'nákup' : 'prodej');
-      });
+      const entry = side === 'long' ? quote.ask : quote.bid;
+      demo.position = {symbol, currency: dvojice.get(symbol), side, quantity, entry,
+        margin: entry * quantity / leverage, source: 'synteticky'};
+      demoStatus.textContent = 'Cvičný obchod otevřen: ' + symbol + '.';
+      ulozitDemo();
     });
+
     demoClose.addEventListener('click', () => {
       if (!demo.position) return;
-      changeDemo(quote => {
-        const position = demo.position;
-        const price = exitPrice(position, quote);
-        demo.last = {symbol: position.symbol, currency: position.currency, result: grossResult(position, price)};
-        demo.position = null;
-        demoStatus.textContent = 'Uzavřeno za ' + demoMoney(price, position.currency) + '.';
-      }).then(refreshDemo);
+      const {symbol, currency, side, quantity, entry, source} = demo.position;
+      const quote = getDemoQuote(demoSymbol());
+      const exit = source === 'synteticky' ? exitPrice(demo.position, quote) : null;
+      const result = exit === null ? null : grossResult(demo.position, exit);
+      demo.last = {symbol, currency, result};
+      demo.history = [{symbol, currency, side, quantity, entry, exit, result, closedAt: Date.now()}, ...demo.history].slice(0, 200);
+      demo.position = null;
+      demoStatus.textContent = exit === null ? 'Starší pozice uložena do deníku bez ocenění.' : 'Cvičný obchod uzavřen za ' + demoMoney(exit, currency) + '.';
+      ulozitDemo();
     });
-    trh.addEventListener('change', () => { if (!demo.position) refreshDemo(); });
-    drawDemo();
+    window.addEventListener('storage', event => {
+      if (event.key !== demoKey) return;
+      demo = {position: null, last: null, history: []};
+      readDemo();
+      refreshDemo();
+      drawJournal();
+      demoForm.dispatchEvent(new Event('demo-position-change'));
+    });
+    trh.addEventListener('change', refreshDemo);
+    readDemo();
     refreshDemo();
+    drawJournal();
   </script>
   <script>
     const candleCanvas = document.querySelector('#demo-svicky');
@@ -960,9 +1028,9 @@
     let candleData;
     let firstPoint;
     let cursorPoint;
-    let candleRequest = 0;
 
     function activeDrawings() {
+      if (importovaneSvice) return importovaneKresby;
       const symbol = candleData?.symbol;
       return symbol && Array.isArray(drawingsByPair[symbol]) ? drawingsByPair[symbol] : [];
     }
@@ -1049,6 +1117,11 @@
     }
 
     function saveDrawingList(list) {
+      if (importovaneSvice) {
+        importovaneKresby = list;
+        repaintCandles();
+        return;
+      }
       drawingsByPair[candleData.symbol] = list;
       try { localStorage.setItem(drawingKey, JSON.stringify(drawingsByPair)); }
       catch { drawingStatus.textContent += ' Kresby zůstanou jen do zavření stránky.'; }
@@ -1097,50 +1170,127 @@
     });
     drawingTool.addEventListener('change', () => { firstPoint = null; drawingStatus.textContent = ''; repaintCandles(); });
 
+    const csvInput = document.querySelector('#csv-svicky');
+    const csvCurrency = document.querySelector('#csv-mena');
+    const csvRemove = document.querySelector('#csv-odebrat');
+    const csvStatus = document.querySelector('#csv-stav');
+    let importovaneSvice;
+    let importPoradi = 0;
+    let importovaneKresby = [];
+
+    function parseCandleCsv(text) {
+      const lines = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/).filter(line => line.trim());
+      if (lines.length < 3 || lines.length > 10001) throw new Error('Soubor musí mít 2 až 10 000 svíček.');
+      const delimiter = lines[0].includes(';') ? ';' : ',';
+      if (lines[0].split(delimiter).map(name => name.trim().toLowerCase()).join(',') !== 'time,open,high,low,close') {
+        throw new Error('Očekávaná hlavička: time,open,high,low,close.');
+      }
+      const rows = lines.slice(1).map((line, i) => {
+        const columns = line.split(delimiter).map(value => value.trim());
+        const [stamp, ...prices] = columns;
+        const time = Date.parse(stamp) / 1000;
+        const [open, high, low, close] = prices.map(Number);
+        if (columns.length !== 5 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
+            !Number.isSafeInteger(time) || !prices.every(price => /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(price)) ||
+            ![open, high, low, close].every(price => Number.isFinite(price) && price > 0 && price <= 1e12) ||
+            low > Math.min(open, close) || high < Math.max(open, close)) {
+          throw new Error('Chybný čas nebo ceny na datovém řádku ' + (i + 1) + '.');
+        }
+        return [time, low, high, open, close];
+      }).sort((a, b) => a[0] - b[0]);
+      const gaps = rows.slice(1).map((row, index) => row[0] - rows[index][0]);
+      if (gaps.includes(0)) throw new Error('Soubor obsahuje dva záznamy pro stejný čas.');
+      return {rows: rows.slice(-200), seconds: Math.min(...gaps)};
+    }
+
+    function zobrazitCsv(text) {
+      importovaneSvice = parseCandleCsv(text);
+      importovaneKresby = [];
+      csvRemove.hidden = false;
+      candleInterval.disabled = true;
+      document.querySelector('#posun-demo').disabled = true;
+      csvStatus.textContent = 'Data zůstala v prohlížeči. Graf zobrazuje nejvýše 200 posledních svíček.';
+      loadCandles();
+    }
+
+    document.querySelector('#csv-vlozit').addEventListener('click', () => {
+      const vstup = document.querySelector('#csv-text');
+      importPoradi++;
+      try {
+        zobrazitCsv(vstup.value);
+        vstup.value = '';
+      } catch (error) {
+        csvStatus.textContent = error.message;
+      }
+    });
+    csvInput.addEventListener('change', async () => {
+      const soubor = csvInput.files[0];
+      if (!soubor) return;
+      const poradi = ++importPoradi;
+      try {
+        if (soubor.size > 2000000) throw new Error('Maximální velikost CSV je 2 MB.');
+        const text = await soubor.text();
+        if (poradi !== importPoradi) return;
+        zobrazitCsv(text);
+      } catch (error) {
+        if (poradi === importPoradi) csvStatus.textContent = error.message;
+      } finally {
+        if (poradi === importPoradi) csvInput.value = '';
+      }
+    });
+    csvCurrency.addEventListener('change', () => {
+      if (importovaneSvice) loadCandles();
+    });
+    csvRemove.addEventListener('click', () => {
+      importPoradi++;
+      importovaneSvice = undefined;
+      importovaneKresby = [];
+      csvRemove.hidden = true;
+      candleInterval.disabled = false;
+      document.querySelector('#posun-demo').disabled = false;
+      csvStatus.textContent = 'Cvičný graf je znovu aktivní.';
+      loadCandles();
+    });
+
     async function loadCandles() {
-      const request = ++candleRequest;
-      const symbol = demoSymbol();
-      const seconds = Number(candleInterval.value);
-      if (candleData?.symbol !== symbol || candleData?.seconds !== seconds) {
-        candleData = null;
+      const symbol = importovaneSvice ? 'CSV' : demoSymbol();
+      const seconds = importovaneSvice?.seconds || Number(candleInterval.value);
+      const konecModelu = Math.floor(cvicnyCas() / (seconds * 1000)) * seconds;
+      const rows = importovaneSvice?.rows || cvicneSvice(symbol, konecModelu - 64 * seconds, konecModelu, seconds);
+      if (candleData?.symbol !== symbol || candleData?.seconds !== seconds || symbol === 'CSV') {
         firstPoint = null;
         cursorPoint = null;
         drawingStatus.textContent = '';
-        repaintCandles();
-        candleStatus.textContent = 'Načítám svíčky pro ' + symbol + '…';
       }
-      const end = Math.floor(Date.now() / (seconds * 1000)) * seconds;
-      const start = end - 64 * seconds;
-      const url = new URL('https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/candles');
-      url.search = new URLSearchParams({granularity: seconds, start: new Date(start * 1000).toISOString(), end: new Date(end * 1000).toISOString()});
-      try {
-        const response = await fetch(url, {signal: AbortSignal.timeout(12000)});
-        if (!response.ok) throw new Error('Zdroj je nedostupný');
-        const data = await response.json();
-        if (request !== candleRequest || symbol !== demoSymbol()) return;
-        const rows = data.filter(row => Array.isArray(row) && row.length >= 5 && row.slice(0, 5).every(Number.isFinite) && row[0] >= start && row[0] < end && row[1] > 0 && row[2] >= row[1]);
-        if (!rows.length) throw new Error('Chybějí svíčky');
-        rows.sort((a, b) => a[0] - b[0]);
-        const low = Math.min(...rows.map(row => row[1]));
-        const high = Math.max(...rows.map(row => row[2]));
-        const pad = Math.max((high - low) * .06, high * .0001);
-        candleData = {rows, symbol, seconds, start, end, minimum: low - pad, maximum: high + pad,
-          currency: demo.position?.currency || dvojice.get(symbol) || symbol.split('-').at(-1)};
-        candleStatus.textContent = symbol + ' · ' + rows.length + ' uzavřených svíček · modrá růst, červená pokles · časy Praha';
-      } catch {
-        if (request !== candleRequest) return;
-        candleStatus.textContent = candleData ? 'Obnova se nezdařila. Zobrazuji naposledy načtené svíčky.' : 'Svíčky pro ' + symbol + ' se nepodařilo načíst.';
-      }
+      const low = Math.min(...rows.map(row => row[1]));
+      const high = Math.max(...rows.map(row => row[2]));
+      const pad = Math.max((high - low) * .06, high * .0001);
+      candleData = {rows, symbol, seconds, start: rows[0][0], end: rows.at(-1)[0] + seconds,
+        minimum: low - pad, maximum: high + pad, currency: importovaneSvice ? csvCurrency.value : dvojice.get(symbol)};
+      candleStatus.textContent = (importovaneSvice ? 'Vlastní CSV · ' : 'Cvičná data · ' + symbol + ' · ') +
+        rows.length + ' svíček · modrá růst, červená pokles · časy Praha';
       repaintCandles();
     }
     candleInterval.addEventListener('change', loadCandles);
-    trh.addEventListener('change', () => { if (!demo.position) loadCandles(); });
-    demoForm.addEventListener('demo-position-change', () => { if (candleData?.symbol !== demoSymbol()) loadCandles(); });
+    trh.addEventListener('change', () => { if (!importovaneSvice && !demo.position) loadCandles(); });
+    demoForm.addEventListener('demo-position-change', () => {
+      if (!importovaneSvice && candleData?.symbol !== demoSymbol()) loadCandles();
+    });
     loadCandles();
 
-    const obnovovace = [obnovitTrh, refreshDemo, loadCandles];
+    const obnovovace = [obnovitTrh, refreshDemo, () => { if (!importovaneSvice) return loadCandles(); }];
     let casovace = [];
     const znovuNacist = () => Promise.allSettled(obnovovace.map(obnovit => obnovit()));
+    document.querySelector('#posun-demo').addEventListener('click', () => {
+      if (posunCviceni >= MAX_POSUN) {
+        demoStatus.textContent = 'Cvičný čas je na konci dostupného posunu.';
+        return;
+      }
+      posunCviceni += 3600000;
+      nastaveni.posunCviceni = posunCviceni;
+      ulozitNastaveni();
+      znovuNacist();
+    });
 
     function nastavitObnovu() {
       casovace.forEach(clearInterval);
@@ -1172,8 +1322,9 @@
     });
     document.querySelector('#vychozi-nastaveni').addEventListener('click', () => {
       if (!confirm('Vrátit výchozí nastavení grafů a hodnoty obou formulářů?')) return;
-      nastaveni = {};
+      nastaveni = {oblibene: [...oblibene], posunCviceni};
       obnovaVolba.value = 'standard';
+      jenOblibene.checked = false;
       pamatovatVolba.checked = true;
       formulareNastaveni.forEach(form => form.reset());
       candleInterval.value = '3600';
@@ -1185,7 +1336,7 @@
       trh.value = 'BTC-USD';
       zobrazitPary();
       trh.dispatchEvent(new Event('change'));
-      if (demo.position) loadCandles();
+      if (!importovaneSvice && demo.position) loadCandles();
       vypocitat();
       nastavitObnovu();
       ulozitNastaveni();
