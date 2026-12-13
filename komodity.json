@@ -1,6 +1,6 @@
 {
   "source": "https://capital.com/en-eu/markets/commodities",
-  "checkedAt": "2026-12-12T06:44:25+00:00",
+  "checkedAt": "2026-12-13T07:20:04+00:00",
   "instruments": [
     {
       "id": "/en-eu/markets/commodities/aluminum-spot-commodity",
@@ -54,7 +54,8 @@
       "id": "/en-eu/markets/commodities/cocoa-uk-dec-2026-commodity",
       "symbol": "LCCZ2026",
       "name": "Cocoa UK Future",
-      "url": "https://capital.com/en-eu/markets/commodities/cocoa-uk-dec-2026-commodity"
+      "url": "https://capital.com/en-eu/markets/commodities/cocoa-uk-dec-2026-commodity",
+      "missingSince": "2026-12-13"
     },
     {
       "id": "/en-eu/markets/commodities/cocoa-uk-mar-2027-commodity",
