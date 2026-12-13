@@ -1,3 +1,14 @@
+name: Stav zdrojového katalogu komodit
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Informace o katalogu
+        run: echo "Automatické přebírání katalogu je vypnuté. Aktuální nabídku otevři přímo u brokera."
 name: Obnova katalogu komodit
 on:
   schedule:
